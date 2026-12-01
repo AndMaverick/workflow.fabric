@@ -267,3 +267,22 @@ def test_backup_without_a_configured_directory_is_refused(tmp_path):
             env.admin.backup("x")
     finally:
         env.close()
+
+
+def test_replies_are_not_held_back_by_nagle_and_delayed_ack(server):
+    """Regression: headers and body are separate writes, and without TCP_NODELAY every reply on a kept-alive
+    connection waited about 40 ms for the client's delayed ACK. The median of many sequential requests shows it."""
+    import http.client
+    import statistics
+    import time
+    conn = http.client.HTTPConnection(server.app.host, server.app.port, timeout=10)
+    times = []
+    for _ in range(40):
+        t0 = time.perf_counter()
+        conn.request("GET", "/healthz")
+        r = conn.getresponse()
+        r.read()
+        times.append(time.perf_counter() - t0)
+        assert r.status == 200
+    conn.close()
+    assert statistics.median(times) < 0.025, f"median {statistics.median(times) * 1000:.1f} ms"

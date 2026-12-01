@@ -2,10 +2,10 @@
 
 Uses a real database file in a temporary directory and the system clock. Run one benchmark at a time:
 
-    python bench/bench_engine.py --which throughput
-    python bench/bench_engine.py --which replay
-    python bench/bench_engine.py --which dispatch
-    python bench/bench_engine.py --which fairness
+    python -m bench.bench_engine --which throughput
+    python -m bench.bench_engine --which replay
+    python -m bench.bench_engine --which dispatch
+    python -m bench.bench_engine --which fairness
 """
 from __future__ import annotations
 

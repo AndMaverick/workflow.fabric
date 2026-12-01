@@ -1,0 +1,107 @@
+{
+  "benchmark": "engine_throughput",
+  "environment": {
+    "commit": "898704e",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "dirty": true,
+    "load_avg_after": [
+      2.95458984375,
+      3.1064453125,
+      1.63818359375
+    ],
+    "load_avg_before": [
+      2.95458984375,
+      3.1064453125,
+      1.63818359375
+    ],
+    "memory_total_mb": 8024,
+    "note": "shared machine: other builders may be running; treat figures as noisy",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "sqlite": "3.53.1"
+  },
+  "finished_at_utc": "2026-12-01T23:20:05Z",
+  "parameters": {
+    "depths": [
+      100,
+      1000,
+      5000
+    ],
+    "executions": 300,
+    "fanout": 1000,
+    "leases": 700,
+    "per_tenant": 700,
+    "polls": 200,
+    "sync_modes": [
+      "FULL",
+      "NORMAL"
+    ]
+  },
+  "results": {
+    "synchronous_FULL": {
+      "activities": 900,
+      "activities_per_s": 184.4,
+      "complete_latency": {
+        "max_ms": 15.134,
+        "mean_ms": 2.347,
+        "n": 900,
+        "p50_ms": 1.93,
+        "p95_ms": 5.148,
+        "p99_ms": 9.263
+      },
+      "complete_workflows_per_s_while_draining": 61.5,
+      "executions": 300,
+      "integrity_check": "passed",
+      "poll_latency": {
+        "max_ms": 22.508,
+        "mean_ms": 3.069,
+        "n": 900,
+        "p50_ms": 2.758,
+        "p95_ms": 6.651,
+        "p99_ms": 11.272
+      },
+      "start_executions_per_s": 301.2,
+      "start_latency": {
+        "max_ms": 22.435,
+        "mean_ms": 3.308,
+        "n": 300,
+        "p50_ms": 3.575,
+        "p95_ms": 7.224,
+        "p99_ms": 10.345
+      }
+    },
+    "synchronous_NORMAL": {
+      "activities": 900,
+      "activities_per_s": 309.0,
+      "complete_latency": {
+        "max_ms": 30.435,
+        "mean_ms": 1.228,
+        "n": 900,
+        "p50_ms": 0.387,
+        "p95_ms": 4.456,
+        "p99_ms": 10.544
+      },
+      "complete_workflows_per_s_while_draining": 103.0,
+      "executions": 300,
+      "integrity_check": "passed",
+      "poll_latency": {
+        "max_ms": 29.744,
+        "mean_ms": 2.007,
+        "n": 900,
+        "p50_ms": 0.843,
+        "p95_ms": 5.653,
+        "p99_ms": 10.219
+      },
+      "start_executions_per_s": 838.2,
+      "start_latency": {
+        "max_ms": 10.837,
+        "mean_ms": 1.191,
+        "n": 300,
+        "p50_ms": 0.632,
+        "p95_ms": 2.929,
+        "p99_ms": 7.893
+      }
+    }
+  }
+}

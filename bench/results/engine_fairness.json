@@ -1,0 +1,63 @@
+{
+  "benchmark": "engine_fairness",
+  "environment": {
+    "commit": "898704e",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "dirty": true,
+    "load_avg_after": [
+      2.40380859375,
+      2.791015625,
+      1.740234375
+    ],
+    "load_avg_before": [
+      2.40380859375,
+      2.791015625,
+      1.740234375
+    ],
+    "memory_total_mb": 8024,
+    "note": "shared machine: other builders may be running; treat figures as noisy",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "sqlite": "3.53.1"
+  },
+  "finished_at_utc": "2026-12-01T23:22:33Z",
+  "parameters": {
+    "depths": [
+      100,
+      1000,
+      5000
+    ],
+    "executions": 300,
+    "fanout": 1000,
+    "leases": 700,
+    "per_tenant": 700,
+    "polls": 200,
+    "sync_modes": [
+      "FULL",
+      "NORMAL"
+    ]
+  },
+  "results": {
+    "expected_share": {
+      "a": 0.1429,
+      "b": 0.2857,
+      "c": 0.5714
+    },
+    "leases": {
+      "a": 100,
+      "b": 200,
+      "c": 400
+    },
+    "observed_share": {
+      "a": 0.1429,
+      "b": 0.2857,
+      "c": 0.5714
+    },
+    "weights": {
+      "a": 1.0,
+      "b": 2.0,
+      "c": 4.0
+    }
+  }
+}

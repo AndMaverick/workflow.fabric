@@ -1,0 +1,78 @@
+{
+  "benchmark": "engine_replay",
+  "environment": {
+    "commit": "898704e",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "dirty": true,
+    "load_avg_after": [
+      2.58349609375,
+      2.92431640625,
+      1.703125
+    ],
+    "load_avg_before": [
+      2.58349609375,
+      2.92431640625,
+      1.703125
+    ],
+    "memory_total_mb": 8024,
+    "note": "shared machine: other builders may be running; treat figures as noisy",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "sqlite": "3.53.1"
+  },
+  "finished_at_utc": "2026-12-01T23:21:28Z",
+  "parameters": {
+    "depths": [
+      100,
+      1000,
+      5000
+    ],
+    "executions": 300,
+    "fanout": 1000,
+    "leases": 700,
+    "per_tenant": 700,
+    "polls": 200,
+    "sync_modes": [
+      "FULL",
+      "NORMAL"
+    ]
+  },
+  "results": {
+    "completion_latency_by_history_length": [
+      {
+        "completion_ms_max": 98.98,
+        "completion_ms_p50": 34.689,
+        "history_events_from": 1002,
+        "history_events_to": 1400
+      },
+      {
+        "completion_ms_max": 164.239,
+        "completion_ms_p50": 65.678,
+        "history_events_from": 1402,
+        "history_events_to": 1800
+      },
+      {
+        "completion_ms_max": 218.209,
+        "completion_ms_p50": 79.488,
+        "history_events_from": 1802,
+        "history_events_to": 2200
+      },
+      {
+        "completion_ms_max": 193.463,
+        "completion_ms_p50": 94.483,
+        "history_events_from": 2202,
+        "history_events_to": 2600
+      },
+      {
+        "completion_ms_max": 203.964,
+        "completion_ms_p50": 96.32,
+        "history_events_from": 2602,
+        "history_events_to": 3000
+      }
+    ],
+    "fanout": 1000,
+    "final_history_events": 3003,
+    "single_offline_replay_of_final_history_ms": 85.882
+  }
+}

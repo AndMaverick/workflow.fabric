@@ -1,0 +1,76 @@
+{
+  "benchmark": "engine_dispatch",
+  "environment": {
+    "commit": "898704e",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "dirty": true,
+    "load_avg_after": [
+      2.439453125,
+      2.8046875,
+      1.73876953125
+    ],
+    "load_avg_before": [
+      2.439453125,
+      2.8046875,
+      1.73876953125
+    ],
+    "memory_total_mb": 8024,
+    "note": "shared machine: other builders may be running; treat figures as noisy",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "sqlite": "3.53.1"
+  },
+  "finished_at_utc": "2026-12-01T23:22:32Z",
+  "parameters": {
+    "depths": [
+      100,
+      1000,
+      5000
+    ],
+    "executions": 300,
+    "fanout": 1000,
+    "leases": 700,
+    "per_tenant": 700,
+    "polls": 200,
+    "sync_modes": [
+      "FULL",
+      "NORMAL"
+    ]
+  },
+  "results": {
+    "queue_depth_100": {
+      "poll_latency": {
+        "max_ms": 9.773,
+        "mean_ms": 0.323,
+        "n": 100,
+        "p50_ms": 0.222,
+        "p95_ms": 0.357,
+        "p99_ms": 0.995
+      },
+      "polls": 100
+    },
+    "queue_depth_1000": {
+      "poll_latency": {
+        "max_ms": 2.628,
+        "mean_ms": 1.071,
+        "n": 200,
+        "p50_ms": 0.869,
+        "p95_ms": 1.47,
+        "p99_ms": 2.131
+      },
+      "polls": 200
+    },
+    "queue_depth_5000": {
+      "poll_latency": {
+        "max_ms": 11.057,
+        "mean_ms": 2.558,
+        "n": 200,
+        "p50_ms": 2.312,
+        "p95_ms": 3.348,
+        "p99_ms": 7.659
+      },
+      "polls": 200
+    }
+  }
+}

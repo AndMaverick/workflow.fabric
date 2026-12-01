@@ -1,0 +1,70 @@
+{
+  "benchmark": "cluster_latency",
+  "environment": {
+    "commit": "898704e",
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "dirty": true,
+    "load_avg_after": [
+      2.18701171875,
+      2.6728515625,
+      1.765625
+    ],
+    "load_avg_before": [
+      2.18701171875,
+      2.6728515625,
+      1.765625
+    ],
+    "memory_total_mb": 8024,
+    "note": "shared machine: other builders may be running; treat figures as noisy",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "sqlite": "3.53.1"
+  },
+  "finished_at_utc": "2026-12-01T23:23:36Z",
+  "parameters": {
+    "activity_seconds": 0.0,
+    "client_threads": 8,
+    "executions": 100,
+    "repeats": 3,
+    "slots": 8,
+    "sync_modes": [
+      "FULL"
+    ],
+    "workers": [
+      1,
+      2,
+      4
+    ]
+  },
+  "results": {
+    "activities_per_execution": 3,
+    "executions": 100,
+    "note": "client polls for closure every 2 ms, so wall-clock figures include up to 2 ms of polling",
+    "scheduling_latency_dispatch_wait": {
+      "count": 300,
+      "mean_ms": 0.992,
+      "note": "quantiles are the upper edge of the histogram bucket that holds them",
+      "p50_le_ms": 1.0,
+      "p95_le_ms": 5.0,
+      "p99_le_ms": 10.0
+    },
+    "start_request_latency": {
+      "max_ms": 7.874,
+      "mean_ms": 2.014,
+      "n": 100,
+      "p50_ms": 1.598,
+      "p95_ms": 4.437,
+      "p99_ms": 7.285
+    },
+    "start_to_closed_client_wall_clock": {
+      "max_ms": 30.846,
+      "mean_ms": 14.147,
+      "n": 100,
+      "p50_ms": 13.325,
+      "p95_ms": 22.502,
+      "p99_ms": 27.966
+    },
+    "worker_processes": 1
+  }
+}

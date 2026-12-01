@@ -99,6 +99,7 @@ class Database:
                 self._depth -= 1
                 if self._depth == 0:
                     self.conn.execute("ROLLBACK")
+                    self._poisoned = False  # the poison belonged to this transaction; it must not doom the next one
                 else:
                     self._poisoned = True
                 raise

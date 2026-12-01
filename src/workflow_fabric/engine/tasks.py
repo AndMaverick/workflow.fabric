@@ -132,10 +132,11 @@ class TaskQueue:
         if free <= 0:
             return None
         ph = ",".join("?" * len(queues))
-        tf, tp = ("", ()) if tenant is None else (" AND t.tenant=?", (tenant,))
-        tenants = [r["tenant"] for r in self.db.query(
-            f"SELECT DISTINCT t.tenant FROM tasks t JOIN executions e ON e.tenant=t.tenant AND e.id=t.exec_id "
-            f"WHERE t.state='queued' AND t.available_at<=? AND t.queue IN ({ph}) AND e.paused=0{tf}", (now, *queues, *tp))]
+        tf, tp = ("", ()) if tenant is None else (" AND te.id=?", (tenant,))
+        # One index probe per tenant that stops at its first eligible task, so the cost does not grow with queue depth.
+        tenants = [r["id"] for r in self.db.query(
+            f"SELECT te.id FROM tenants te WHERE EXISTS (SELECT 1 FROM tasks t JOIN executions e ON e.tenant=t.tenant AND e.id=t.exec_id "
+            f"WHERE t.tenant=te.id AND t.state='queued' AND t.available_at<=? AND t.queue IN ({ph}) AND e.paused=0){tf}", (now, *queues, *tp))]
         if not tenants:
             return None
         vtime = self.db.one("SELECT vtime FROM sched_global WHERE id=1")["vtime"]

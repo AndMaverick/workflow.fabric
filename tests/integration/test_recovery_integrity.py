@@ -183,3 +183,33 @@ def test_a_database_written_by_a_newer_build_is_refused(tmp_path):
     db.close()
     with pytest.raises(FabricError, match="newer than this build"):
         Database(path)
+
+
+def test_a_failed_nested_transaction_does_not_doom_the_next_unrelated_commit():
+    """Regression: an inner failure marked the transaction poisoned and the flag outlived the rolled-back outer
+    transaction, so the next successful commit was silently rolled back (acknowledged to the caller, never stored)."""
+    db = Database(":memory:")
+    db.conn.execute("CREATE TABLE t(x)")
+    with pytest.raises(KeyError):
+        with db.tx():
+            try:
+                with db.tx():
+                    raise ValueError("inner failure handled by the outer code")
+            except ValueError:
+                pass
+            raise KeyError("then the outer one fails too")
+    with db.tx():
+        db.execute("INSERT INTO t VALUES (1)")
+    assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 1
+    # a handled inner failure with a successful outer still rolls the whole nest back, by design
+    with db.tx():
+        db.execute("INSERT INTO t VALUES (2)")
+        try:
+            with db.tx():
+                raise ValueError("inner")
+        except ValueError:
+            pass
+    assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 1
+    with db.tx():
+        db.execute("INSERT INTO t VALUES (3)")
+    assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 2

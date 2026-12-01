@@ -396,6 +396,10 @@ def _make_handler(app: App) -> type[BaseHTTPRequestHandler]:
 
         def setup(self) -> None:
             super().setup()
+            try:  # headers and body are separate writes; without this Nagle plus delayed ACK adds about 40 ms to every reply
+                self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            except OSError:
+                pass
             app.track(self)
 
         def finish(self) -> None:

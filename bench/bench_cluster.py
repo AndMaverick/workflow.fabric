@@ -1,7 +1,8 @@
 """End-to-end benchmarks against real processes: one server process, N worker processes, HTTP clients.
 
-    python bench/bench_cluster.py --which throughput     # workflows/s and scheduling latency vs number of worker processes
-    python bench/bench_cluster.py --which recovery       # SIGKILL the server mid-workload; time to ready and to drain
+    python -m bench.bench_cluster --which throughput     # workflows/s and scheduling latency vs number of worker processes
+    python -m bench.bench_cluster --which latency        # one execution at a time into an idle cluster: scheduling and end-to-end latency
+    python -m bench.bench_cluster --which recovery       # SIGKILL the server mid-workload; time to ready and to drain
 
 Activities are no-ops (optionally with a fixed sleep), so these measure the platform, not the activity code.
 """
@@ -123,13 +124,38 @@ def throughput(p: dict) -> dict:
                     "submit_latency": summarize_ms(lat),
                     "total_seconds_submit_to_last_close": round(t_total, 3),
                     "workflows_completed_per_s": round(n / t_total, 1), "activities_per_s": round(3 * n / t_total, 1),
-                    "execution_latency_server_clock_first_500": summarize_ms(spans) if spans else None,
+                    "execution_latency_start_to_close_server_clock": summarize_ms(spans) if spans else None,
                     "scheduling_latency_dispatch_wait": histogram(metrics, "fabric_dispatch_wait_seconds"),
                     "decision_time": histogram(metrics, "fabric_decision_seconds"),
                 }
             finally:
                 cl.stop_all()
     return out
+
+
+def latency(p: dict) -> dict:
+    """Sequential executions into an idle cluster with one worker polling: no queueing, so the dispatch wait is the
+    platform's own scheduling latency (long poll wake-up, lease) and the span is start request to closed execution."""
+    cl = new_cluster("FULL", 0.0)
+    try:
+        start_workers(cl, 1, p["slots"])
+        c = cl.client(timeout=30)
+        n = p["executions"]
+        walls, starts = [], []
+        for i in range(n):
+            s = time.perf_counter()
+            c.start_execution("bench-three", {"i": i}, execution_id=f"l{i}")
+            starts.append(time.perf_counter() - s)
+            c.wait(f"l{i}", timeout=30, interval=0.002)
+            walls.append(time.perf_counter() - s)
+        metrics = cl.admin().metrics()
+        return {"executions": n, "activities_per_execution": 3, "worker_processes": 1,
+                "start_request_latency": summarize_ms(starts),
+                "start_to_closed_client_wall_clock": summarize_ms(walls),
+                "scheduling_latency_dispatch_wait": histogram(metrics, "fabric_dispatch_wait_seconds"),
+                "note": "client polls for closure every 2 ms, so wall-clock figures include up to 2 ms of polling"}
+    finally:
+        cl.stop_all()
 
 
 def recovery(p: dict) -> dict:
@@ -170,7 +196,7 @@ def recovery(p: dict) -> dict:
 def main() -> None:
     p = parse_args({"which": "throughput", "executions": 150, "workers": [1, 2, 4], "slots": 8, "client_threads": 8,
                     "sync_modes": ["FULL"], "activity_seconds": 0.0, "repeats": 3})
-    fn = {"throughput": throughput, "recovery": recovery}[p["which"]]
+    fn = {"throughput": throughput, "latency": latency, "recovery": recovery}[p["which"]]
     write_result(f"cluster_{p['which']}", {k: v for k, v in p.items() if k != "which"}, fn(p))
 
 
