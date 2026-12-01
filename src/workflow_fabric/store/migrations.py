@@ -203,6 +203,19 @@ CREATE TABLE event_deliveries(
     PRIMARY KEY (tenant, source, event_id)
 ) WITHOUT ROWID;
 """),
+    (4, "audit", """
+CREATE TABLE audit(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    tenant TEXT,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target TEXT,
+    request_id TEXT,
+    detail TEXT
+);
+CREATE INDEX idx_audit_tenant_ts ON audit(tenant, ts);
+"""),
 ]
 
 LATEST = MIGRATIONS[-1][0]

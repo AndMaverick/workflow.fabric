@@ -17,3 +17,11 @@ settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
 def clock():
     from workflow_fabric.clock import ManualClock
     return ManualClock(1_000_000.0)
+
+
+@pytest.fixture
+def server(tmp_path):
+    from tests.http_helpers import ServerEnv
+    env = ServerEnv(str(tmp_path))
+    yield env
+    env.close()

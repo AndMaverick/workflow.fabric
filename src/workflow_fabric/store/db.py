@@ -148,6 +148,8 @@ class Database:
     def backup(self, dest: str) -> None:
         """Consistent online backup using the SQLite backup API."""
         with self.lock:
+            if self._depth:
+                raise FabricError("a backup cannot run inside a transaction")
             out = sqlite3.connect(dest)
             try:
                 self.conn.backup(out)
