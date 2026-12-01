@@ -457,8 +457,8 @@ def _make_handler(app: App) -> type[BaseHTTPRequestHandler]:
             status = resp.status
             if app.draining:
                 self.close_connection = True
-            if app.faults:
-                app.faults("http_before_response")
+            if app.faults and label != "unmatched":
+                app.faults(f"http_response:{self.command} {label}")
             try:
                 self._respond(resp, rid)
                 if self.drain:

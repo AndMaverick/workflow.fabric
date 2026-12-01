@@ -1,11 +1,14 @@
 """Fault injection for process-level crash tests. Off unless the server is started with `--chaos`.
 
-A spec is a comma-separated list of `point:n` items. When the named fault point
-is reached for the n-th time, the process kills itself with SIGKILL: no
-handlers, no flush, no cleanup, which is what a power cut looks like to the
-database. Points are the engine's (`after_start_event`, `after_lease`,
-`after_activity_completed`) and the HTTP layer's (`http_before_response`,
-`http_after_request_read`).
+A spec is a comma-separated list of `point:n` items (`n` defaults to 1). When
+the named fault point is reached for the n-th time, the process kills itself
+with SIGKILL: no handlers, no flush, no cleanup, which is what a power cut
+looks like to the database. Points are the engine's (`after_start_event`,
+`after_lease`, `after_activity_completed`, all inside a transaction that has
+not committed yet) and the HTTP layer's: `http_after_request_read`, and
+`http_response:<METHOD> <route>` such as `http_response:POST /v1/executions`,
+which fires after the request's transaction committed and before the response
+is written: the effect happened and the caller never learns it.
 """
 
 from __future__ import annotations
@@ -19,10 +22,12 @@ from typing import Callable
 def parse(spec: str) -> dict[str, int]:
     out: dict[str, int] = {}
     for item in filter(None, (s.strip() for s in spec.split(","))):
-        point, _, n = item.partition(":")
-        if not point or not (n or "1").isdigit() or int(n or "1") < 1:
+        point, sep, n = item.rpartition(":")
+        if not sep or not n.isdigit():
+            point, n = item, "1"
+        if not point or int(n) < 1:
             raise ValueError(f"bad chaos item {item!r}; expected point:n")
-        out[point] = int(n or "1")
+        out[point] = int(n)
     return out
 
 

@@ -103,10 +103,12 @@ class FabricClient:
         repeatable = safe if safe is not None else method in ("GET", "DELETE", "PUT")
         delay = self.backoff
         last: Exception | None = None
-        for attempt in range(self.retries + 1):
+        attempt, reconnect_used = 0, False
+        while attempt <= self.retries:
             if attempt:
                 time.sleep(delay)
                 delay = min(delay * 2, 3.0)
+            attempt += 1
             conn, reused = self._conn(timeout or self.timeout)
             sent = False
             try:
@@ -122,15 +124,21 @@ class FabricClient:
                 continue
             except (OSError, http.client.HTTPException) as exc:
                 self._drop()
-                # a reused keep-alive connection may have been closed by the server while idle: that failure appears
-                # while sending, before the server could have acted on anything
-                stale = reused and not sent and isinstance(exc, (BrokenPipeError, ConnectionResetError))
                 last = Unreachable(f"request failed: {type(exc).__name__}: {exc}")
-                if repeatable or stale:
+                # A kept-alive connection may have been closed by the server since we last used it (restart, idle
+                # timeout). That is not a failed attempt: try once more on a fresh connection, without backoff, when
+                # repeating is safe or the failure came while sending (before the server could have acted).
+                stale = reused and not reconnect_used and (repeatable or (not sent and isinstance(exc, (BrokenPipeError, ConnectionResetError))))
+                if stale:
+                    reconnect_used = True
+                    attempt -= 1
+                    delay = self.backoff
+                    continue
+                if repeatable:
                     continue
                 raise last from None
             self.last_request_id = resp.getheader("X-Request-Id")
-            if resp.status in (502, 503, 504) and repeatable and attempt < self.retries:
+            if resp.status in (502, 503, 504) and repeatable and attempt <= self.retries:
                 last = self._decode_error(resp.status, payload)
                 continue
             if resp.status >= 400:

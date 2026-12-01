@@ -198,8 +198,9 @@ def test_tls_serves_https_and_rejects_plaintext_and_unverified_clients(tmp_path)
 # ---- chaos hook (used by the process-kill tests) -------------------------------------------------------------
 
 def test_chaos_spec_parsing_and_counting(monkeypatch):
-    assert chaos.parse("after_lease:3, http_before_response") == {"after_lease": 3, "http_before_response": 1}
-    for bad in ("x:0", "x:abc", ":2"):
+    assert chaos.parse("after_lease:3, http_response:POST /v1/executions:2, after_start_event") == {
+        "after_lease": 3, "http_response:POST /v1/executions": 2, "after_start_event": 1}
+    for bad in ("x:0", ":2"):
         with pytest.raises(ValueError):
             chaos.parse(bad)
     kills = []
