@@ -34,6 +34,7 @@ EXECUTION_CANCELLED = "ExecutionCancelled"
 # Bookkeeping and operator events (never wake workflow code).
 DECISION_COMPLETED = "DecisionCompleted"
 DECISION_FAILED = "DecisionFailed"
+ACTIVITY_ATTEMPT_FAILED = "ActivityAttemptFailed"
 EXECUTION_PAUSED = "ExecutionPaused"
 EXECUTION_RESUMED = "ExecutionResumed"
 EXECUTION_MIGRATED = "ExecutionMigrated"
