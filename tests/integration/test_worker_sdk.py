@@ -244,3 +244,19 @@ def test_activity_decorator_defaults_to_the_function_name():
         return 1
 
     assert "charge_card" in w.handlers
+
+
+def test_a_freed_slot_is_refilled_at_once_not_after_the_poll_interval():
+    """Regression: with every slot busy the poll loop slept a full poll interval, so a one-slot worker
+    could start at most one activity per interval however fast its activities were."""
+    e = real_engine()
+    steps = [{"id": f"s{i}", "type": "activity", "activity": "fast", **({"after": [f"s{i - 1}"]} if i else {})} for i in range(8)]
+    e.put_definition("acme", activity_def(steps=steps))
+    eid = e.start_execution("acme", "wf", {})["id"]
+    w = Worker(LocalTransport(e, "acme"), "w1", slots=1, poll_interval=1.0)
+    w.register("fast", lambda ctx, i: "ok")
+    t0 = time.time()
+    with Ticker(e), w:
+        d = wait_status(e, eid, timeout=20)
+    assert d["status"] == "completed"
+    assert time.time() - t0 < 4.0, "eight sequential activities took longer than a few poll intervals"
