@@ -101,6 +101,7 @@ class Worker:
         self._running: dict[int, ActivityContext] = {}
         self._lock = threading.Lock()
         self._stop = threading.Event()
+        self._wake = threading.Event()  # set when a slot frees or the worker stops, so the poll loop does not sleep through it
         self._threads: list[threading.Thread] = []
         self._pool: ThreadPoolExecutor | None = None
         self.completed = 0
@@ -130,6 +131,7 @@ class Worker:
     def stop(self, graceful: bool = True, timeout: float = 30.0) -> None:
         """Stop polling; with `graceful`, wait for running activities, then deregister."""
         self._stop.set()
+        self._wake.set()
         for th in self._threads:
             th.join(timeout=5)
         if self._pool is not None:
@@ -179,7 +181,8 @@ class Worker:
                 log.warning("poll failed: %s", exc)
                 backoff = min(backoff * 2, 5.0)
             if got == 0:
-                self._stop.wait(backoff)
+                self._wake.wait(backoff)
+                self._wake.clear()
 
     def _heartbeat_loop(self) -> None:
         while not self._stop.is_set():
@@ -234,6 +237,7 @@ class Worker:
         finally:
             with self._lock:
                 self._running.pop(tid, None)
+            self._wake.set()
 
     def _report_fail(self, tid: int, attempt: int, err: dict[str, Any]) -> None:
         self.failed += 1

@@ -18,6 +18,9 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, ROOT)
 
 
+START_LOAD = os.getloadavg()
+
+
 def _read(path: str) -> str:
     try:
         with open(path) as f:
@@ -45,7 +48,7 @@ def environment() -> dict[str, Any]:
         "cpu_model": model,
         "cpu_count": os.cpu_count(),
         "memory_total_mb": round(mem_kb / 1024),
-        "load_avg_before": os.getloadavg(),
+        "load_avg_at_start_of_script": START_LOAD,
         "sqlite": __import__("sqlite3").sqlite_version,
         "note": "shared machine: other builders may be running; treat figures as noisy",
     }
@@ -70,7 +73,7 @@ def write_result(name: str, params: dict[str, Any], results: Any, out_dir: str |
     out_dir = out_dir or os.path.join(ROOT, "bench", "results")
     os.makedirs(out_dir, exist_ok=True)
     env = environment()
-    env["load_avg_after"] = os.getloadavg()
+    env["load_avg_at_end_of_script"] = os.getloadavg()
     doc = {"benchmark": name, "finished_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "environment": env, "parameters": params, "results": results}
     path = os.path.join(out_dir, f"{name}.json")
