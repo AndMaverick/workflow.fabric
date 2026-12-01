@@ -36,6 +36,7 @@ branch = true
 parallel = true
 concurrency = ["thread", "multiprocessing"]
 sigterm = true
+patch = ["subprocess"]
 
 [tool.coverage.report]
 show_missing = false

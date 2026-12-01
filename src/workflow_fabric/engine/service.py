@@ -20,7 +20,7 @@ from ..core import events as ev
 from ..core.compat import can_replay, diff
 from ..core.definition import Definition
 from ..core.runner import Command, WorkflowCodeError, replay
-from ..errors import (Conflict, FabricError, Forbidden, InvalidState, NondeterminismError, NotFound,
+from ..errors import (Conflict, FabricError, Forbidden, HistoryCorrupt, InvalidState, NondeterminismError, NotFound,
                       QuotaExceeded, ValidationFailed, WorkflowNotRegistered)
 from ..metrics import Metrics
 from ..store.db import Database
@@ -245,7 +245,11 @@ class Engine:
         from ..core.projection import project
         row = self._require_exec(tenant, eid)
         out = self._exec_dict(row)
-        st = project(self._load_events(tenant, eid))
+        try:
+            st = project(self._load_events(tenant, eid))
+        except HistoryCorrupt as exc:  # still describable: operators need to see a damaged execution to deal with it
+            return {**out, "open_activities": [], "open_timers": [], "open_children": [], "waiting_approvals": [],
+                    "children": [], "history_error": exc.message}
         tasks = {r["key"]: r for r in self.db.query(
             "SELECT * FROM tasks WHERE tenant=? AND exec_id=? AND state IN ('queued','leased')", (tenant, eid))}
         out["open_activities"] = [{
@@ -643,7 +647,11 @@ class Engine:
                 bad.append(f"{tag}: event sequence is not contiguous")
             if ex["event_count"] != len(events):
                 bad.append(f"{tag}: event_count {ex['event_count']} != {len(events)}")
-            st = project(events)
+            try:
+                st = project(events)
+            except HistoryCorrupt as exc:
+                bad.append(f"{tag}: {exc.message}")
+                continue
             if st.status != ex["status"]:
                 bad.append(f"{tag}: status {ex['status']} but history says {st.status}")
             live = {r["key"] for r in self.db.query("SELECT key FROM tasks WHERE tenant=? AND exec_id=? AND state IN ('queued','leased')", (t, eid))}

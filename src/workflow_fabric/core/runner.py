@@ -553,18 +553,23 @@ def _recorded_commands(batch: list[ev.Event]) -> dict[str, dict[str, Any]]:
 def replay(fn: Callable[..., Any], execution_id: str, events: list[ev.Event]) -> Decision:
     """Replay `events` through workflow code `fn`; return the new commands."""
     run = _Run(fn, execution_id)
-    historical, tip = _split_batches(events)
-    for batch in historical:
-        _run_batch(run, batch, at_tip=False)
+    try:
+        historical, tip = _split_batches(events)
+        for batch in historical:
+            _run_batch(run, batch, at_tip=False)
+            if run.closed:
+                break
         if run.closed:
-            break
-    if run.closed:
-        return Decision([], True, run.now)
-    if any(e.type in ev.FORCED_TERMINAL_EVENTS for e in tip):
-        return Decision([], True, run.now)
-    if not tip:
-        return Decision([], False, run.now)
-    _run_batch(run, tip, at_tip=True)
+            return Decision([], True, run.now)
+        if any(e.type in ev.FORCED_TERMINAL_EVENTS for e in tip):
+            return Decision([], True, run.now)
+        if not tip:
+            return Decision([], False, run.now)
+        _run_batch(run, tip, at_tip=True)
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError) as exc:
+        # Events the engine wrote always have the expected shape, so this means the stored history was damaged or
+        # written by something else. Report it like any other divergence (the execution is quarantined, not retried forever).
+        raise NondeterminismError(f"history is malformed: {type(exc).__name__}: {exc}") from None
     return Decision(run.new_commands, run.closed, run.now)
 
 

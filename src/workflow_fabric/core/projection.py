@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..errors import HistoryCorrupt
 from . import events as ev
 
 
@@ -38,8 +39,11 @@ class ExecState:
 
 def project(events: list[ev.Event]) -> ExecState:
     s = ExecState()
-    for e in events:
-        apply_event(s, e)
+    try:
+        for e in events:
+            apply_event(s, e)
+    except (KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise HistoryCorrupt(f"event {e.seq} ({e.type}) is malformed: {type(exc).__name__}: {exc}") from None
     return s
 
 

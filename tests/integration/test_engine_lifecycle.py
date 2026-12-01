@@ -358,3 +358,15 @@ def test_approval_flow_through_engine_with_role_check():
     drain(e, "acme", lambda t: 1)
     d = e.describe("acme", eid)
     assert d["status"] == "completed" and d["result"]["ap"] == {"decision": "approved", "by": "kim", "comment": "lgtm"}
+
+
+def test_a_damaged_history_quarantines_the_execution_instead_of_failing_every_request():
+    """Regression: replay raised a raw KeyError on an event missing its fields, so every call touching the execution failed."""
+    e = make_engine()
+    eid = put_and_start(e, activity_def())
+    e.db.execute("UPDATE events SET data='{}' WHERE tenant='acme' AND exec_id=? AND type='ActivityScheduled'", (eid,))
+    e.signal("acme", eid, "go", 1)  # must not raise
+    d = e.describe("acme", eid)  # a damaged execution can still be inspected
+    assert d["status"] == "running" and "history is malformed" in d["stuck"] and "malformed" in d["history_error"]
+    assert "DecisionFailed" in types(e, eid)
+    assert any("malformed" in p for p in e.check_integrity())  # and the integrity check reports it rather than crashing

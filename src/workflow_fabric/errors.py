@@ -91,3 +91,10 @@ class NondeterminismError(FabricError):
 class WorkflowNotRegistered(FabricError):
     code = "workflow_not_registered"
     status = 404
+
+
+class HistoryCorrupt(FabricError):
+    """Stored events do not have the shape the engine writes: the database was damaged or edited."""
+
+    code = "history_corrupt"
+    status = 500
