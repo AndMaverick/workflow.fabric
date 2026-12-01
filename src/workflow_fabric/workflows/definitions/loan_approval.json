@@ -1,0 +1,30 @@
+{
+  "name": "loan-approval",
+  "version": 1,
+  "description": "Parallel credit and identity checks, automatic routing, manual underwriter approval with a 48h deadline, a 72h cooling-off timer, then disbursement (reversible).",
+  "input_schema": {
+    "type": "object", "required": ["applicant_id", "amount_cents"],
+    "properties": {"applicant_id": {"type": "string", "minLength": 1}, "amount_cents": {"type": "integer", "minimum": 1}, "term_months": {"type": "integer", "minimum": 1, "maximum": 360}}
+  },
+  "defaults": {"retry": {"max_attempts": 4, "initial_interval": 0.5, "backoff": 2.0}},
+  "steps": [
+    {"id": "credit", "type": "activity", "activity": "lending.credit_score", "input": {"applicant_id": {"$expr": "input.applicant_id"}}},
+    {"id": "identity", "type": "activity", "activity": "lending.verify_identity", "input": {"applicant_id": {"$expr": "input.applicant_id"}}},
+    {"id": "route", "type": "compute", "value": {"$expr": "'reject' if (not steps.identity.output.verified or steps.credit.output.score < 500) else ('approve' if (steps.credit.output.score >= 720 and input.amount_cents <= 2000000) else 'review')"}},
+    {"id": "underwriting", "type": "approval", "approvers": ["underwriter"], "when": "steps.route.output == 'review'",
+     "timeout": 172800, "on_timeout": "reject"},
+    {"id": "decision", "type": "compute", "value": {"$expr": "'approved' if (steps.route.output == 'approve' or (steps.route.output == 'review' and steps.underwriting.output.decision == 'approved')) else 'rejected'"}},
+    {"id": "cooling_off", "type": "timer", "duration": 259200, "when": "steps.decision.output == 'approved'", "after": ["decision"]},
+    {"id": "disburse", "type": "activity", "activity": "lending.disburse", "after": ["cooling_off"], "when": "steps.decision.output == 'approved'",
+     "input": {"loan_id": {"$expr": "input.applicant_id + ':loan'"}, "amount_cents": {"$expr": "input.amount_cents"}},
+     "compensate": {"activity": "lending.reverse", "input": {"transfer_id": {"$expr": "result.transfer_id"}}}},
+    {"id": "notify", "type": "activity", "activity": "notify.send", "after": ["disburse", "decision"], "on_failure": "continue",
+     "input": {"to": {"$expr": "input.applicant_id"}, "template": {"$expr": "'loan_' + steps.decision.output"}, "data": {"amount_cents": {"$expr": "input.amount_cents"}}}}
+  ],
+  "output": {
+    "decision": {"$expr": "steps.decision.output"},
+    "route": {"$expr": "steps.route.output"},
+    "score": {"$expr": "steps.credit.output.score"},
+    "transfer_id": {"$expr": "steps.disburse.output.transfer_id if steps.decision.output == 'approved' else None"}
+  }
+}

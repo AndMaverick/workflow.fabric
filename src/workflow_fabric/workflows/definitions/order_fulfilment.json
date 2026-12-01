@@ -1,0 +1,45 @@
+{
+  "name": "order-fulfilment",
+  "version": 1,
+  "description": "Reserve stock per line item, optionally gate on fraud review, charge, ship, notify. Failures compensate completed steps in reverse order (saga).",
+  "input_schema": {
+    "type": "object",
+    "required": ["order_id", "customer_email", "items", "address", "card_token"],
+    "properties": {
+      "order_id": {"type": "string", "minLength": 1},
+      "customer_email": {"type": "string"},
+      "address": {"type": "string"},
+      "card_token": {"type": "string"},
+      "items": {"type": "array", "minItems": 1, "maxItems": 100, "items": {
+        "type": "object", "required": ["sku", "qty", "unit_cents"],
+        "properties": {"sku": {"type": "string"}, "qty": {"type": "integer", "minimum": 1}, "unit_cents": {"type": "integer", "minimum": 0}}}}
+    }
+  },
+  "defaults": {"retry": {"max_attempts": 4, "initial_interval": 0.5, "backoff": 2.0, "max_interval": 30}},
+  "failure_policy": "compensate",
+  "steps": [
+    {"id": "total", "type": "compute", "value": {"$expr": "sum([i.qty * i.unit_cents for i in input.items])"}},
+    {"id": "reserve", "type": "fanout", "items": {"$expr": "input.items"}, "max_concurrency": 3,
+     "body": {"activity": "inventory.reserve",
+              "input": {"order_id": {"$expr": "input.order_id"}, "sku": {"$expr": "item.sku"}, "qty": {"$expr": "item.qty"}},
+              "compensate": {"activity": "inventory.release", "input": {"sku": {"$expr": "item.sku"}, "qty": {"$expr": "item.qty"}}}}},
+    {"id": "fraud_review", "type": "approval", "approvers": ["risk"], "after": ["total", "reserve"],
+     "when": "steps.total.output > 500000", "timeout": 86400, "on_timeout": "reject", "reject_policy": "fail"},
+    {"id": "charge", "type": "activity", "activity": "payments.charge", "after": ["fraud_review"],
+     "input": {"order_id": {"$expr": "input.order_id"}, "amount_cents": {"$expr": "steps.total.output"}, "card_token": {"$expr": "input.card_token"}},
+     "compensate": {"activity": "payments.refund", "input": {"charge_id": {"$expr": "result.charge_id"}, "amount_cents": {"$expr": "result.amount_cents"}}}},
+    {"id": "ship", "type": "activity", "activity": "shipping.create", "after": ["charge"],
+     "input": {"order_id": {"$expr": "input.order_id"}, "address": {"$expr": "input.address"}},
+     "compensate": {"activity": "shipping.cancel", "input": {"shipment_id": {"$expr": "result.shipment_id"}}}},
+    {"id": "notify", "type": "activity", "activity": "notify.send", "after": ["ship"], "on_failure": "continue",
+     "input": {"to": {"$expr": "input.customer_email"}, "template": "order_confirmed",
+               "data": {"order_id": {"$expr": "input.order_id"}, "shipment_id": {"$expr": "steps.ship.output.shipment_id"}}}}
+  ],
+  "output": {
+    "order_id": {"$expr": "input.order_id"},
+    "total_cents": {"$expr": "steps.total.output"},
+    "charge_id": {"$expr": "steps.charge.output.charge_id"},
+    "shipment_id": {"$expr": "steps.ship.output.shipment_id"},
+    "notified": {"$expr": "steps.notify.status == 'done'"}
+  }
+}

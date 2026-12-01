@@ -1,0 +1,28 @@
+{
+  "name": "data-pipeline",
+  "version": 1,
+  "description": "Plan partitions, fan out transforms with bounded concurrency, validate in a child workflow, aggregate (fan-in), then fan out keyed loads.",
+  "input_schema": {
+    "type": "object", "required": ["dataset", "partitions"],
+    "properties": {"dataset": {"type": "string"}, "partitions": {"type": "integer", "minimum": 1, "maximum": 1000}}
+  },
+  "defaults": {"retry": {"max_attempts": 3, "initial_interval": 0.5}},
+  "steps": [
+    {"id": "plan", "type": "activity", "activity": "pipeline.plan", "input": {"dataset": {"$expr": "input.dataset"}, "partitions": {"$expr": "input.partitions"}}},
+    {"id": "transform", "type": "fanout", "items": {"$expr": "steps.plan.output"}, "max_concurrency": 4,
+     "body": {"activity": "pipeline.transform", "input": {"dataset": {"$expr": "input.dataset"}, "partition": {"$expr": "item"}}}},
+    {"id": "validate", "type": "child", "workflow": "data-quality", "input": {"partitions": {"$expr": "steps.transform.output"}}},
+    {"id": "aggregate", "type": "compute", "value": {"$expr": "{'rows': sum([p.rows for p in steps.transform.output]), 'total': sum([p.total for p in steps.transform.output])}"}, "after": ["validate"]},
+    {"id": "load", "type": "fanout", "items": {"$expr": "steps.transform.output"}, "max_concurrency": 4, "after": ["aggregate"],
+     "body": {"activity": "pipeline.load", "input": {"dataset": {"$expr": "input.dataset"}, "partition": {"$expr": "item.partition"}, "total": {"$expr": "item.total"}, "rows": {"$expr": "item.rows"}},
+              "compensate": {"activity": "pipeline.unload", "input": {"dataset": {"$expr": "input.dataset"}, "partition": {"$expr": "item.partition"}}}}}
+  ],
+  "output": {
+    "dataset": {"$expr": "input.dataset"},
+    "partitions": {"$expr": "len(steps.plan.output)"},
+    "rows": {"$expr": "steps.aggregate.output.rows"},
+    "total": {"$expr": "steps.aggregate.output.total"},
+    "quality": {"$expr": "steps.validate.output"},
+    "loaded": {"$expr": "len(steps.load.output)"}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "data-quality",
+  "version": 1,
+  "description": "Child workflow used by data-pipeline: verifies transformed partitions.",
+  "input_schema": {"type": "object", "required": ["partitions"], "properties": {"partitions": {"type": "array"}}},
+  "steps": [
+    {"id": "check", "type": "activity", "activity": "pipeline.check", "input": {"partitions": {"$expr": "input.partitions"}}}
+  ],
+  "output": {"$expr": "steps.check.output"}
+}

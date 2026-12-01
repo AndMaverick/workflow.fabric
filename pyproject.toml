@@ -18,6 +18,9 @@ fabric = "workflow_fabric.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"workflow_fabric.workflows" = ["definitions/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q --strict-markers"
