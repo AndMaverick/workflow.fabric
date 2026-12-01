@@ -1,0 +1,36 @@
+# One server and one demo worker. Usage (from the repository root):
+#   export FABRIC_ADMIN_TOKEN=$(docker run --rm workflow-fabric token-generate)   # or any 32+ character random string
+#   docker compose -f deploy/docker-compose.yml up --build
+# The worker needs a worker-role token, created once the server is up:
+#   docker compose -f deploy/docker-compose.yml exec server fabric --url http://127.0.0.1:8080 --token "$FABRIC_ADMIN_TOKEN" \
+#       token create --platform --for-tenant demo --role worker --name demo-worker
+#   export FABRIC_WORKER_TOKEN=<printed token>; docker compose -f deploy/docker-compose.yml up -d worker
+services:
+  server:
+    build: {context: .., dockerfile: Dockerfile}
+    image: workflow-fabric
+    command: ["serve", "--db", "/data/fabric.db", "--host", "0.0.0.0", "--port", "8080", "--backup-dir", "/backups", "--install-demo", "demo"]
+    environment:
+      FABRIC_ADMIN_TOKEN: ${FABRIC_ADMIN_TOKEN:?set FABRIC_ADMIN_TOKEN}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["fabric-data:/data", "fabric-backups:/backups"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    stop_grace_period: 40s
+    restart: unless-stopped
+  worker:
+    image: workflow-fabric
+    command: ["worker", "--id", "demo-worker-1", "--demo-effects", "/data/effects.db", "--slots", "4"]
+    environment:
+      FABRIC_URL: http://server:8080
+      FABRIC_TOKEN: ${FABRIC_WORKER_TOKEN:-unset}
+      FABRIC_TENANT: demo
+    volumes: ["worker-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    depends_on: [server]
+    restart: unless-stopped
+volumes:
+  fabric-data: {}
+  fabric-backups: {}
+  worker-data: {}

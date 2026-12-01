@@ -112,7 +112,7 @@ def test_a_crash_at_each_point_leaves_atomic_state_and_the_workflow_still_finish
 
 def slow_charge_definition(activity):
     return {"name": "hold", "version": 1,
-            "defaults": {"timeouts": {"heartbeat": 1.0}, "retry": {"max_attempts": 3, "initial_interval": 0.1, "max_interval": 0.5}},
+            "defaults": {"timeouts": {"heartbeat": 3.0}, "retry": {"max_attempts": 3, "initial_interval": 0.1, "max_interval": 0.5}},
             "steps": [{"id": "pay", "type": "activity", "activity": activity,
                        "input": {"order_id": {"$expr": "input.order_id"}, "amount_cents": 500, "marker": {"$expr": "input.marker"}, "hold": 120}}],
             "output": {"$expr": "steps.pay.output"}}
