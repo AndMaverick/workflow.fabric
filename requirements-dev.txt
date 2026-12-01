@@ -1,0 +1,9 @@
+# Direct development and verification tools. The runtime (src/workflow_fabric) has no third-party dependencies.
+# Exact resolved set: requirements-dev.lock
+pytest==9.1.1
+pytest-timeout==2.4.0
+hypothesis==6.170.27
+coverage==7.18.0
+bandit==1.9.4
+cyclonedx-bom==9.0.2
+pip-licenses==5.5.5

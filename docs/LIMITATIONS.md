@@ -8,6 +8,9 @@ Stated plainly so nobody has to discover them.
 - The server is thread-per-connection with a connection cap (default 256). Long polls hold a connection each.
 - Approval listing scans the marker events of the tenant (indexed by type only); a tenant with a very large number of open approvals will list slowly.
 - Fair scheduling examines at most 200 candidate tasks per tenant per lease. Eligible tasks behind 200 ineligible ones are not seen until those clear.
+- Dispatch cost still grows with the number of queued tasks of a tenant (the candidate query sorts them by priority): measured poll p50 of 0.26 ms at 100 queued, 0.89 ms at 1,000 and 2.5 ms at 5,000 (`BENCHMARKS.md`). Larger depths were not measured.
+- Crash recovery of in-flight activities is bounded by the lease (heartbeat) timeout. A lease whose reply was lost in a crash is recovered only when it expires (default 30 s); one of three recovery runs measured this tail.
+- Measured end-to-end throughput on a shared 2 CPU machine was about 90 to 130 three-step workflows per second with no-op activities; real activities, other hardware, TLS and larger payloads were not measured.
 - Strict priority inside a tenant: a steady stream of high-priority tasks can starve low-priority ones of the same tenant.
 
 ## Semantics

@@ -21,6 +21,60 @@ workflow.fabric is a durable workflow orchestrator: workflows are event-sourced,
  +--------------------------------------------------------------------------------------+
 ```
 
+## Diagrams
+
+### One activity, end to end
+
+```
+ client            server (HTTP)            engine + SQLite                  worker process
+   | POST /executions  |                         |                                 |
+   |------------------>|  begin tx               |                                 |
+   |                   |------------------------>| ExecutionStarted                |
+   |                   |                         | decide: replay -> ActivityScheduled, tasks row
+   |                   |  commit (fsync)         | DecisionCompleted               |
+   |<------------------|  201 + execution        |                                 |
+   |                   |                         |      long poll /v1/tasks/poll   |
+   |                   |<-------------------------------------------------------- |
+   |                   |  lease: attempt+1, expiry = now + heartbeat timeout        |
+   |                   |-------------------------------------------------------->  |  run activity
+   |                   |                         |      heartbeat (every timeout/3)|
+   |                   |<--------------------------------------------------------  |
+   |                   |  complete(task, attempt) fenced by worker and attempt      |
+   |                   |<--------------------------------------------------------  |
+   |                   |  tx: ActivityCompleted -> decide: replay -> next commands, or ExecutionCompleted
+   | GET /executions/x |                         |                                 |
+   |------------------>|  status completed, result                                 |
+```
+
+If the worker dies after its effect and before `complete`, its lease expires, the attempt is failed, the retry policy requeues the task, another worker runs it with the same idempotency key (ADR 0004, 0009).
+
+### Execution and task states
+
+```
+ execution:   running --(close event)--> completed | failed | cancelled | terminated | timed_out
+              running with `paused`  : decisions and dispatch held
+              running with `stuck`   : decision failed (missing code or nondeterminism); redecide or restart retries
+
+ task:        queued --lease--> leased --complete--> done
+                 ^                 |  \--fail, retries left--> queued (after backoff)
+                 |                 |   \-fail, none left--> failed (workflow gets the failure)
+                 +--lease expiry---+     cancel --> cancelled
+```
+
+### Processes in a deployment
+
+```
+   operators, CI, applications                   customer infrastructure
+          |  HTTPS (proxy) or built-in TLS            |
+          v                                           v
+   +----------------+   one file, one owner     +-------------+      +-----------------+
+   | fabric serve   |-------------------------->| SQLite WAL  |      | fabric worker xN|
+   | (1 process)    |   flock on <db>.lock      | + backups   |      | activity code   |
+   +----------------+<--------------------------+-------------+      +--------+--------+
+          ^  /metrics /healthz /readyz                                       |
+          +------------------- long poll, heartbeat, report over HTTP --------+
+```
+
 ## The decision cycle
 
 1. Something happens: a start request, a worker report, a timer firing, a signal, a cancel. The engine appends an **input event** to the execution's history inside a transaction and marks the execution `pending`.

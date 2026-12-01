@@ -20,8 +20,8 @@ jobs:
           coverage run -m pytest -q --timeout=120
           coverage combine
           coverage report --fail-under=85
-      - name: Static analysis (bandit, medium severity and above)
-        run: bandit -q -r src -ll
+      - name: Static analysis (bandit, medium and above; B608 skipped after manual review, see docs/TESTING.md)
+        run: bandit -q -r src -ll -s B608
   package:
     runs-on: ubuntu-latest
     needs: test

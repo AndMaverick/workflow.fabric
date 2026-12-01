@@ -48,7 +48,7 @@ Single writer: size by the benchmark figures in `BENCHMARKS.md`, measured on a s
 
 ## Container
 
-`Dockerfile` builds a non-root image with a read-only root filesystem friendly layout (data in `/data`). `deploy/docker-compose.yml` runs a server and a demo worker. See `DEVELOPMENT.md` for the status of those files.
+`Dockerfile` builds a non-root image with a read-only root filesystem friendly layout (data in `/data`). `deploy/docker-compose.yml` runs a server and a demo worker. The image build, the compose file and the CI workflow are described in `docs/TESTING.md` together with whether each was executed in the verified environment.
 
 ## Hardening checklist
 
