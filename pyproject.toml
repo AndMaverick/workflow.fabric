@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "workflow-fabric"
+version = "0.1.0"
+description = "Durable workflow orchestration platform: event-sourced histories, deterministic replay, distributed workers."
+readme = "README.md"
+requires-python = ">=3.13"
+license = { file = "LICENSE" }
+authors = [{ name = "AndMaverick LLC" }]
+dependencies = []
+
+[project.scripts]
+fabric = "workflow_fabric.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --strict-markers"
+timeout = 120
+markers = [
+    "slow: tests that take more than a few seconds",
+    "process: tests that spawn real operating system processes",
+]
+
+[tool.coverage.run]
+source = ["workflow_fabric"]
+branch = true
+parallel = true
+concurrency = ["thread", "multiprocessing"]
+sigterm = true
+
+[tool.coverage.report]
+show_missing = false
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
