@@ -240,7 +240,7 @@ class TaskQueue:
         with self.db.tx():
             row = self._owned(tenant, worker_key(tenant, worker_id), task_id, attempt)
             if cancelled:
-                self.db.execute("UPDATE tasks SET state='done', lease_expires=NULL WHERE id=?", (task_id,))
+                self.db.execute("UPDATE tasks SET state='cancelled', lease_expires=NULL WHERE id=?", (task_id,))
                 self.e._append(row["tenant"], row["exec_id"], ev.ACTIVITY_CANCELLED, {"key": row["key"]})
                 self.e._decide(row["tenant"], row["exec_id"])
                 return {"accepted": True, "retry": False}
@@ -261,7 +261,7 @@ class TaskQueue:
         policy = RetryPolicy.from_dict(loads(row["retry"]))
         attempt = row["attempt"]
         if row["cancel_requested"]:
-            self.db.execute("UPDATE tasks SET state='done', lease_expires=NULL WHERE id=?", (row["id"],))
+            self.db.execute("UPDATE tasks SET state='cancelled', lease_expires=NULL WHERE id=?", (row["id"],))
             self.e._append(tenant, eid, ev.ACTIVITY_CANCELLED, {"key": key})
             self.e._decide(tenant, eid)
             return False
@@ -276,7 +276,7 @@ class TaskQueue:
             self.e._append(tenant, eid, ev.ACTIVITY_ATTEMPT_FAILED,
                            {"key": key, "attempt": attempt, "error": err, "retry_at": now + delay})
             return True
-        self.db.execute("UPDATE tasks SET state='done', lease_expires=NULL, last_error=? WHERE id=?", (dumps(err), row["id"]))
+        self.db.execute("UPDATE tasks SET state='failed', lease_expires=NULL, last_error=? WHERE id=?", (dumps(err), row["id"]))
         if kind in ("heartbeat", "start_to_close"):
             self.e._append(tenant, eid, ev.ACTIVITY_TIMED_OUT, {"key": key, "kind": kind, "attempt": attempt, "last_error": err})
         else:
@@ -319,7 +319,7 @@ class TaskQueue:
             with self.db.tx():
                 row = self.db.one("SELECT * FROM tasks WHERE id=? AND state IN ('queued','leased') AND schedule_deadline<=?", (r["id"], now))
                 if row:
-                    self.db.execute("UPDATE tasks SET state='done', lease_expires=NULL WHERE id=?", (row["id"],))
+                    self.db.execute("UPDATE tasks SET state='failed', lease_expires=NULL WHERE id=?", (row["id"],))
                     self.e._append(row["tenant"], row["exec_id"], ev.ACTIVITY_TIMED_OUT,
                                    {"key": row["key"], "kind": "schedule_to_close", "attempt": row["attempt"]})
                     self.e._decide(row["tenant"], row["exec_id"])

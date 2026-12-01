@@ -72,7 +72,7 @@ CREATE TABLE tasks(
     capabilities TEXT NOT NULL DEFAULT '[]',
     concurrency_key TEXT,
     input TEXT,
-    state TEXT NOT NULL CHECK (state IN ('queued','leased','done','cancelled')),
+    state TEXT NOT NULL CHECK (state IN ('queued','leased','done','failed','cancelled')),
     attempt INTEGER NOT NULL DEFAULT 0,
     max_attempts INTEGER NOT NULL,
     retry TEXT NOT NULL,

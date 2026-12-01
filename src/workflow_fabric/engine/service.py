@@ -475,13 +475,13 @@ class Engine:
         check_json(payload, what="signal payload", max_bytes=self.config.max_payload_bytes)
         with self.db.tx():
             row = self._require_exec(tenant, eid)
+            if dedupe_id is not None and self.db.one(
+                    "SELECT 1 FROM signal_dedupe WHERE tenant=? AND exec_id=? AND dedupe_id=?", (tenant, eid, dedupe_id)):
+                return {"delivered": False, "duplicate": True}  # a redelivery is a no-op even after the execution closed
             if row["status"] != "running":
                 raise InvalidState(f"execution {eid!r} is {row['status']}")
             if dedupe_id is not None:
-                cur = self.db.execute("INSERT OR IGNORE INTO signal_dedupe(tenant,exec_id,dedupe_id) VALUES (?,?,?)",
-                                      (tenant, eid, dedupe_id))
-                if cur.rowcount == 0:
-                    return {"delivered": False, "duplicate": True}
+                self.db.execute("INSERT INTO signal_dedupe(tenant,exec_id,dedupe_id) VALUES (?,?,?)", (tenant, eid, dedupe_id))
             self._append(tenant, eid, ev.SIGNAL_RECEIVED, {"name": name, "payload": payload})
             self._decide(tenant, eid)
         return {"delivered": True, "duplicate": False}

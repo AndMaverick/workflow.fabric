@@ -43,8 +43,8 @@ def lint_source(source: str) -> list[str]:
         elif isinstance(node, ast.Name):
             if node.id in FORBIDDEN_MODULES and isinstance(node.ctx, ast.Load):
                 bad(node, f"use of non-deterministic module {node.id!r}")
-            elif node.id in FORBIDDEN_BUILTINS and isinstance(node.ctx, ast.Load):
-                bad(node, f"use of non-deterministic builtin {node.id}()")
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FORBIDDEN_BUILTINS:
+            bad(node, f"call to non-deterministic builtin {node.func.id}()")
         elif isinstance(node, ast.Attribute):
             if node.attr in FORBIDDEN_DATETIME_ATTRS and isinstance(node.value, (ast.Name, ast.Attribute)):
                 base = node.value.id if isinstance(node.value, ast.Name) else node.value.attr
