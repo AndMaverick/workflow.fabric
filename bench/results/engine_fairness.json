@@ -1,19 +1,19 @@
 {
   "benchmark": "engine_fairness",
   "environment": {
-    "commit": "898704e",
+    "commit": "076dd32",
     "cpu_count": 2,
     "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "dirty": true,
-    "load_avg_after": [
-      2.40380859375,
-      2.791015625,
-      1.740234375
+    "load_avg_at_end_of_script": [
+      4.69775390625,
+      3.599609375,
+      2.48388671875
     ],
-    "load_avg_before": [
-      2.40380859375,
-      2.791015625,
-      1.740234375
+    "load_avg_at_start_of_script": [
+      4.4970703125,
+      3.5419921875,
+      2.45947265625
     ],
     "memory_total_mb": 8024,
     "note": "shared machine: other builders may be running; treat figures as noisy",
@@ -21,7 +21,7 @@
     "python": "3.13.18",
     "sqlite": "3.53.1"
   },
-  "finished_at_utc": "2026-12-01T23:22:33Z",
+  "finished_at_utc": "2026-12-01T23:30:29Z",
   "parameters": {
     "depths": [
       100,

@@ -1,19 +1,19 @@
 {
   "benchmark": "cluster_recovery",
   "environment": {
-    "commit": "48ba15c",
+    "commit": "076dd32",
     "cpu_count": 2,
     "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "dirty": true,
-    "load_avg_after": [
-      3.46435546875,
-      2.767578125,
-      1.91650390625
+    "load_avg_at_end_of_script": [
+      3.52587890625,
+      3.53271484375,
+      2.53515625
     ],
-    "load_avg_before": [
-      3.46435546875,
-      2.767578125,
-      1.91650390625
+    "load_avg_at_start_of_script": [
+      4.80517578125,
+      3.71337890625,
+      2.55224609375
     ],
     "memory_total_mb": 8024,
     "note": "shared machine: other builders may be running; treat figures as noisy",
@@ -21,7 +21,7 @@
     "python": "3.13.18",
     "sqlite": "3.53.1"
   },
-  "finished_at_utc": "2026-12-01T23:25:58Z",
+  "finished_at_utc": "2026-12-01T23:31:32Z",
   "parameters": {
     "activity_seconds": 0.0,
     "client_threads": 8,
@@ -42,42 +42,42 @@
     "runs": [
       {
         "all_completed": true,
-        "completed_at_kill": 53,
-        "database_bytes_at_kill": 5017464,
-        "in_flight_at_kill": 147,
-        "kill_to_all_closed_seconds": 2.539,
-        "kill_to_ready_seconds": 0.204,
+        "completed_at_kill": 54,
+        "database_bytes_at_kill": 5001104,
+        "in_flight_at_kill": 146,
+        "kill_to_all_closed_seconds": 0.806,
+        "kill_to_ready_seconds": 0.104,
         "offline_integrity_and_replay": {
           "executions_replayed": 200
         },
-        "offline_verification_seconds": 0.278,
-        "ready_to_all_closed_seconds": 2.333
+        "offline_verification_seconds": 0.244,
+        "ready_to_all_closed_seconds": 0.699
       },
       {
         "all_completed": true,
         "completed_at_kill": 55,
-        "database_bytes_at_kill": 4992768,
+        "database_bytes_at_kill": 4984624,
         "in_flight_at_kill": 145,
-        "kill_to_all_closed_seconds": 2.675,
-        "kill_to_ready_seconds": 0.107,
+        "kill_to_all_closed_seconds": 30.1,
+        "kill_to_ready_seconds": 0.272,
         "offline_integrity_and_replay": {
           "executions_replayed": 200
         },
-        "offline_verification_seconds": 0.265,
-        "ready_to_all_closed_seconds": 2.564
+        "offline_verification_seconds": 0.132,
+        "ready_to_all_closed_seconds": 29.825
       },
       {
         "all_completed": true,
-        "completed_at_kill": 55,
-        "database_bytes_at_kill": 5037920,
-        "in_flight_at_kill": 145,
-        "kill_to_all_closed_seconds": 2.084,
-        "kill_to_ready_seconds": 0.116,
+        "completed_at_kill": 52,
+        "database_bytes_at_kill": 4964024,
+        "in_flight_at_kill": 148,
+        "kill_to_all_closed_seconds": 0.546,
+        "kill_to_ready_seconds": 0.126,
         "offline_integrity_and_replay": {
           "executions_replayed": 200
         },
-        "offline_verification_seconds": 0.251,
-        "ready_to_all_closed_seconds": 1.966
+        "offline_verification_seconds": 0.083,
+        "ready_to_all_closed_seconds": 0.413
       }
     ]
   }

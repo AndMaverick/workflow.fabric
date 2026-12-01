@@ -1,19 +1,19 @@
 {
   "benchmark": "engine_dispatch",
   "environment": {
-    "commit": "898704e",
+    "commit": "076dd32",
     "cpu_count": 2,
     "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "dirty": true,
-    "load_avg_after": [
-      2.439453125,
-      2.8046875,
-      1.73876953125
+    "load_avg_at_end_of_script": [
+      4.4970703125,
+      3.5419921875,
+      2.45947265625
     ],
-    "load_avg_before": [
-      2.439453125,
-      2.8046875,
-      1.73876953125
+    "load_avg_at_start_of_script": [
+      4.36572265625,
+      3.50048828125,
+      2.43994140625
     ],
     "memory_total_mb": 8024,
     "note": "shared machine: other builders may be running; treat figures as noisy",
@@ -21,7 +21,7 @@
     "python": "3.13.18",
     "sqlite": "3.53.1"
   },
-  "finished_at_utc": "2026-12-01T23:22:32Z",
+  "finished_at_utc": "2026-12-01T23:30:27Z",
   "parameters": {
     "depths": [
       100,
@@ -41,34 +41,34 @@
   "results": {
     "queue_depth_100": {
       "poll_latency": {
-        "max_ms": 9.773,
-        "mean_ms": 0.323,
+        "max_ms": 10.043,
+        "mean_ms": 0.817,
         "n": 100,
-        "p50_ms": 0.222,
-        "p95_ms": 0.357,
-        "p99_ms": 0.995
+        "p50_ms": 0.258,
+        "p95_ms": 5.063,
+        "p99_ms": 9.13
       },
       "polls": 100
     },
     "queue_depth_1000": {
       "poll_latency": {
-        "max_ms": 2.628,
-        "mean_ms": 1.071,
+        "max_ms": 17.547,
+        "mean_ms": 1.899,
         "n": 200,
-        "p50_ms": 0.869,
-        "p95_ms": 1.47,
-        "p99_ms": 2.131
+        "p50_ms": 0.885,
+        "p95_ms": 7.864,
+        "p99_ms": 12.973
       },
       "polls": 200
     },
     "queue_depth_5000": {
       "poll_latency": {
-        "max_ms": 11.057,
-        "mean_ms": 2.558,
+        "max_ms": 15.44,
+        "mean_ms": 3.344,
         "n": 200,
-        "p50_ms": 2.312,
-        "p95_ms": 3.348,
-        "p99_ms": 7.659
+        "p50_ms": 2.507,
+        "p95_ms": 7.452,
+        "p99_ms": 10.757
       },
       "polls": 200
     }

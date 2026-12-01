@@ -1,19 +1,19 @@
 {
   "benchmark": "cluster_throughput",
   "environment": {
-    "commit": "48ba15c",
+    "commit": "076dd32",
     "cpu_count": 2,
     "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "dirty": true,
     "load_avg_at_end_of_script": [
-      4.62646484375,
-      3.45751953125,
-      2.26904296875
+      4.87548828125,
+      3.70849609375,
+      2.5439453125
     ],
     "load_avg_at_start_of_script": [
-      4.5068359375,
-      3.41455078125,
-      2.24853515625
+      4.67041015625,
+      3.6298828125,
+      2.505859375
     ],
     "memory_total_mb": 8024,
     "note": "shared machine: other builders may be running; treat figures as noisy",
@@ -21,11 +21,11 @@
     "python": "3.13.18",
     "sqlite": "3.53.1"
   },
-  "finished_at_utc": "2026-12-01T23:27:50Z",
+  "finished_at_utc": "2026-12-01T23:30:51Z",
   "parameters": {
     "activity_seconds": 0.0,
     "client_threads": 8,
-    "executions": 150,
+    "executions": 300,
     "repeats": 3,
     "slots": 8,
     "sync_modes": [
@@ -33,33 +33,120 @@
     ],
     "workers": [
       1,
+      2,
       4
     ]
   },
   "results": {
     "sync_FULL_workers_1": {
-      "activities": 450,
-      "activities_per_s": 304.9,
+      "activities": 900,
+      "activities_per_s": 276.1,
       "decision_time": {
-        "count": 600,
-        "mean_ms": 0.278,
+        "count": 1200,
+        "mean_ms": 0.234,
         "note": "quantiles are the upper edge of the histogram bucket that holds them",
         "p50_le_ms": 0.5,
         "p95_le_ms": 1.0,
         "p99_le_ms": 2.5
       },
       "execution_latency_start_to_close_server_clock": {
-        "max_ms": 1047.948,
-        "mean_ms": 959.874,
-        "n": 150,
-        "p50_ms": 1011.847,
-        "p95_ms": 1032.629,
-        "p99_ms": 1041.7
+        "max_ms": 2584.804,
+        "mean_ms": 2328.461,
+        "n": 300,
+        "p50_ms": 2515.765,
+        "p95_ms": 2568.84,
+        "p99_ms": 2582.279
       },
-      "executions": 150,
+      "executions": 300,
       "scheduling_latency_dispatch_wait": {
-        "count": 450,
-        "mean_ms": 308.282,
+        "count": 900,
+        "mean_ms": 760.211,
+        "note": "quantiles are the upper edge of the histogram bucket that holds them",
+        "p50_le_ms": 1000.0,
+        "p95_le_ms": 2500.0,
+        "p99_le_ms": 2500.0
+      },
+      "slots_per_worker": 8,
+      "submit_latency": {
+        "max_ms": 69.387,
+        "mean_ms": 20.566,
+        "n": 300,
+        "p50_ms": 18.519,
+        "p95_ms": 40.79,
+        "p99_ms": 57.771
+      },
+      "submit_per_s": 381.5,
+      "submit_seconds": 0.786,
+      "total_seconds_submit_to_last_close": 3.259,
+      "worker_processes": 1,
+      "workflows_completed_per_s": 92.0
+    },
+    "sync_FULL_workers_2": {
+      "activities": 900,
+      "activities_per_s": 331.5,
+      "decision_time": {
+        "count": 1200,
+        "mean_ms": 0.226,
+        "note": "quantiles are the upper edge of the histogram bucket that holds them",
+        "p50_le_ms": 0.5,
+        "p95_le_ms": 1.0,
+        "p99_le_ms": 2.5
+      },
+      "execution_latency_start_to_close_server_clock": {
+        "max_ms": 1879.283,
+        "mean_ms": 1599.939,
+        "n": 300,
+        "p50_ms": 1791.907,
+        "p95_ms": 1857.688,
+        "p99_ms": 1875.789
+      },
+      "executions": 300,
+      "scheduling_latency_dispatch_wait": {
+        "count": 900,
+        "mean_ms": 511.873,
+        "note": "quantiles are the upper edge of the histogram bucket that holds them",
+        "p50_le_ms": 1000.0,
+        "p95_le_ms": 1000.0,
+        "p99_le_ms": 1000.0
+      },
+      "slots_per_worker": 8,
+      "submit_latency": {
+        "max_ms": 109.363,
+        "mean_ms": 26.118,
+        "n": 300,
+        "p50_ms": 22.988,
+        "p95_ms": 58.131,
+        "p99_ms": 78.057
+      },
+      "submit_per_s": 296.8,
+      "submit_seconds": 1.011,
+      "total_seconds_submit_to_last_close": 2.715,
+      "worker_processes": 2,
+      "workflows_completed_per_s": 110.5
+    },
+    "sync_FULL_workers_4": {
+      "activities": 900,
+      "activities_per_s": 393.8,
+      "decision_time": {
+        "count": 1200,
+        "mean_ms": 0.2,
+        "note": "quantiles are the upper edge of the histogram bucket that holds them",
+        "p50_le_ms": 0.5,
+        "p95_le_ms": 0.5,
+        "p99_le_ms": 1.0
+      },
+      "execution_latency_start_to_close_server_clock": {
+        "max_ms": 1145.268,
+        "mean_ms": 790.916,
+        "n": 300,
+        "p50_ms": 912.916,
+        "p95_ms": 1103.42,
+        "p99_ms": 1126.927
+      },
+      "executions": 300,
+      "scheduling_latency_dispatch_wait": {
+        "count": 900,
+        "mean_ms": 231.983,
         "note": "quantiles are the upper edge of the histogram bucket that holds them",
         "p50_le_ms": 500.0,
         "p95_le_ms": 500.0,
@@ -67,61 +154,18 @@
       },
       "slots_per_worker": 8,
       "submit_latency": {
-        "max_ms": 56.318,
-        "mean_ms": 21.277,
-        "n": 150,
-        "p50_ms": 18.745,
-        "p95_ms": 42.717,
-        "p99_ms": 47.182
+        "max_ms": 155.384,
+        "mean_ms": 37.051,
+        "n": 300,
+        "p50_ms": 31.234,
+        "p95_ms": 80.053,
+        "p99_ms": 136.101
       },
-      "submit_per_s": 347.3,
-      "submit_seconds": 0.432,
-      "total_seconds_submit_to_last_close": 1.476,
-      "worker_processes": 1,
-      "workflows_completed_per_s": 101.6
-    },
-    "sync_FULL_workers_4": {
-      "activities": 450,
-      "activities_per_s": 317.1,
-      "decision_time": {
-        "count": 600,
-        "mean_ms": 0.277,
-        "note": "quantiles are the upper edge of the histogram bucket that holds them",
-        "p50_le_ms": 0.5,
-        "p95_le_ms": 1.0,
-        "p99_le_ms": 2.5
-      },
-      "execution_latency_start_to_close_server_clock": {
-        "max_ms": 800.179,
-        "mean_ms": 576.518,
-        "n": 150,
-        "p50_ms": 627.012,
-        "p95_ms": 748.916,
-        "p99_ms": 782.482
-      },
-      "executions": 150,
-      "scheduling_latency_dispatch_wait": {
-        "count": 450,
-        "mean_ms": 151.23,
-        "note": "quantiles are the upper edge of the histogram bucket that holds them",
-        "p50_le_ms": 250.0,
-        "p95_le_ms": 250.0,
-        "p99_le_ms": 500.0
-      },
-      "slots_per_worker": 8,
-      "submit_latency": {
-        "max_ms": 116.483,
-        "mean_ms": 42.175,
-        "n": 150,
-        "p50_ms": 39.933,
-        "p95_ms": 80.388,
-        "p99_ms": 99.807
-      },
-      "submit_per_s": 178.7,
-      "submit_seconds": 0.84,
-      "total_seconds_submit_to_last_close": 1.419,
+      "submit_per_s": 208.4,
+      "submit_seconds": 1.44,
+      "total_seconds_submit_to_last_close": 2.286,
       "worker_processes": 4,
-      "workflows_completed_per_s": 105.7
+      "workflows_completed_per_s": 131.3
     }
   }
 }

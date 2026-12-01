@@ -1,19 +1,19 @@
 {
   "benchmark": "engine_throughput",
   "environment": {
-    "commit": "898704e",
+    "commit": "076dd32",
     "cpu_count": 2,
     "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-    "dirty": true,
-    "load_avg_after": [
-      2.95458984375,
-      3.1064453125,
-      1.63818359375
+    "dirty": false,
+    "load_avg_at_end_of_script": [
+      2.830078125,
+      3.1279296875,
+      2.2177734375
     ],
-    "load_avg_before": [
-      2.95458984375,
-      3.1064453125,
-      1.63818359375
+    "load_avg_at_start_of_script": [
+      2.64111328125,
+      3.09619140625,
+      2.20263671875
     ],
     "memory_total_mb": 8024,
     "note": "shared machine: other builders may be running; treat figures as noisy",
@@ -21,7 +21,7 @@
     "python": "3.13.18",
     "sqlite": "3.53.1"
   },
-  "finished_at_utc": "2026-12-01T23:20:05Z",
+  "finished_at_utc": "2026-12-01T23:28:39Z",
   "parameters": {
     "depths": [
       100,
@@ -41,66 +41,66 @@
   "results": {
     "synchronous_FULL": {
       "activities": 900,
-      "activities_per_s": 184.4,
+      "activities_per_s": 600.0,
       "complete_latency": {
-        "max_ms": 15.134,
-        "mean_ms": 2.347,
+        "max_ms": 6.146,
+        "mean_ms": 0.702,
         "n": 900,
-        "p50_ms": 1.93,
-        "p95_ms": 5.148,
-        "p99_ms": 9.263
+        "p50_ms": 0.601,
+        "p95_ms": 1.138,
+        "p99_ms": 3.075
       },
-      "complete_workflows_per_s_while_draining": 61.5,
+      "complete_workflows_per_s_while_draining": 200.0,
       "executions": 300,
       "integrity_check": "passed",
       "poll_latency": {
-        "max_ms": 22.508,
-        "mean_ms": 3.069,
+        "max_ms": 12.352,
+        "mean_ms": 0.961,
         "n": 900,
-        "p50_ms": 2.758,
-        "p95_ms": 6.651,
-        "p99_ms": 11.272
+        "p50_ms": 0.842,
+        "p95_ms": 1.569,
+        "p99_ms": 3.668
       },
-      "start_executions_per_s": 301.2,
+      "start_executions_per_s": 1858.4,
       "start_latency": {
-        "max_ms": 22.435,
-        "mean_ms": 3.308,
+        "max_ms": 3.32,
+        "mean_ms": 0.538,
         "n": 300,
-        "p50_ms": 3.575,
-        "p95_ms": 7.224,
-        "p99_ms": 10.345
+        "p50_ms": 0.41,
+        "p95_ms": 1.02,
+        "p99_ms": 3.088
       }
     },
     "synchronous_NORMAL": {
       "activities": 900,
-      "activities_per_s": 309.0,
+      "activities_per_s": 678.1,
       "complete_latency": {
-        "max_ms": 30.435,
-        "mean_ms": 1.228,
+        "max_ms": 18.733,
+        "mean_ms": 0.572,
         "n": 900,
-        "p50_ms": 0.387,
-        "p95_ms": 4.456,
-        "p99_ms": 10.544
+        "p50_ms": 0.375,
+        "p95_ms": 0.699,
+        "p99_ms": 8.338
       },
-      "complete_workflows_per_s_while_draining": 103.0,
+      "complete_workflows_per_s_while_draining": 226.0,
       "executions": 300,
       "integrity_check": "passed",
       "poll_latency": {
-        "max_ms": 29.744,
-        "mean_ms": 2.007,
+        "max_ms": 12.982,
+        "mean_ms": 0.901,
         "n": 900,
-        "p50_ms": 0.843,
-        "p95_ms": 5.653,
-        "p99_ms": 10.219
+        "p50_ms": 0.678,
+        "p95_ms": 1.401,
+        "p99_ms": 5.178
       },
-      "start_executions_per_s": 838.2,
+      "start_executions_per_s": 2586.9,
       "start_latency": {
-        "max_ms": 10.837,
-        "mean_ms": 1.191,
+        "max_ms": 9.526,
+        "mean_ms": 0.386,
         "n": 300,
-        "p50_ms": 0.632,
-        "p95_ms": 2.929,
-        "p99_ms": 7.893
+        "p50_ms": 0.199,
+        "p95_ms": 0.495,
+        "p99_ms": 7.551
       }
     }
   }
