@@ -62,6 +62,7 @@ The run prints the completed execution with its result; `history` shows the even
 | `docs/BENCHMARKS.md` | reproducible benchmarks, hardware and load, results |
 | `docs/MEASUREMENTS.md` | generated counts (`tools/measure.py`) |
 | `docs/LIMITATIONS.md` | what it does not do |
+| `docs/EVOLUTION.md` | defect and correction index with fixing commits, architectural changes, evaluation material, open challenges, reproduction results |
 | `docs/DEPENDENCIES.md`, `sbom.cdx.json` | dependency and licence inventory |
 | `docs/adr/` | architecture decision records 0001 to 0010 |
 | `DEVELOPMENT.md`, `CHANGELOG.md`, `STATUS.md`, `DOSSIER.md` | contributing, history, current state, technical dossier |

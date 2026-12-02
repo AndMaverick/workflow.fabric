@@ -4,7 +4,7 @@ Checkpoint, Round IV (independent review; report in `docs/REVIEW.md`, six defect
 
 ## Verified at this checkpoint
 
-- 606 tests collected (unit 235, property 7, integration 175, e2e 20, server 62, security 52, fuzz 40, process fault 15). Round IV full run under coverage with the thorough Hypothesis profile: 605 passed, 1 failed (a flaw in the new stateful test, fixed; it then passed alone at the thorough profile). No full rerun after that test-only fix.
+- 606 tests collected (unit 235, property 7, integration 175, e2e 20, server 62, security 52, fuzz 40, process fault 15). Round IV full run under coverage with the thorough Hypothesis profile: 605 passed, 1 failed (a flaw in the new stateful test, fixed; it then passed alone at the thorough profile). Rerun after that fix (Round V, default profile, no coverage, `python -m pytest -q -p no:cacheprovider`): 606 passed, 0 failed, 0 skipped in 129 s at load average 2.6 to 3.0.
 - Coverage, branch on, subprocess-aware (Round IV run): line 96.0% (5,565 of 5,794), branch 91.4% (1,761 of 1,926), combined 94.9%. Per-module table `docs/coverage-report.txt` is from Round III. Lowest: `core/dsl.py` 84%, `clock.py` 85%, `worker/sdk.py` 90%, `engine/schedules.py` 90%.
 - Size: application source 8,005 lines in 44 files (6,773 code and docstring lines); test source 6,944 lines in 44 files (5,656). Exact counts: `docs/MEASUREMENTS.md`.
 - Lifecycle through real server, client and worker processes with failure, crash, recovery, human approval and completion: `tests/fault/test_lifecycle.py` and the README quick start (run in a clean venv).
@@ -19,6 +19,12 @@ Earlier: 1 simulator batch events diverged on replay; 2 KeyError on a failed `wh
 This round: 14 nested-transaction poison flag leaked past a rollback and silently rolled back the next commit (data loss, store); 15 every reply delayed about 40 ms by Nagle and delayed ACK (fixed with TCP_NODELAY); 16 worker poll loop slept a full interval with slots full (about 8x throughput for a single worker after the fix); 17 dispatch scanned all queued tasks to find tenants (improved; residual cost documented); 18 a lease margin in one fault test too tight on an overloaded host.
 
 Round IV: 19 nested-transaction handled failure silently rolled back the outer commit, plus failed COMMIT/ROLLBACK handling (critical); 20 dispatch window starvation behind 200 ineligible tasks; 21 retry backoff overflow; 22 approval bypass by raw `approval.*` signal; 23 one failing or damaged due item stopped the whole tick; 24 child execution id squatting wedged parent and tick.
+
+## Round V verification
+
+- Full suite once: 606 passed, 0 failed, 0 skipped, 129 s, load average 2.58 at start and 3.00 at end (2 shared CPUs). Details in `docs/EVOLUTION.md` section 5.2.
+- Replay compatibility: `tools/verify_history_compat.py` builds a database with an earlier commit's code (`7a56c5c`, `898704e`, `2bc80a9`; completed, failed, mid-flight and just-started executions of a workflow using every step type) and opens it with the current code: integrity clean, every history replays exactly, in-flight work finishes, closed histories unchanged. Passed for all three. Scope and limits: `docs/EVOLUTION.md` section 5.3.
+- Defect and correction index, architectural evolution, evaluation material and open challenges: `docs/EVOLUTION.md`.
 
 ## Deliverables
 
