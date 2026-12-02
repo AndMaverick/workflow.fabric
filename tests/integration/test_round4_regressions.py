@@ -1,4 +1,4 @@
-"""Regression tests for the defects found by the Round IV independent review (see docs/REVIEW.md, R4-01 to R4-08).
+"""Regression tests for the defects found by the Round IV independent review (see docs/REVIEW.md, R4-01 to R4-06).
 
 Each test was written first and seen to fail on the code at commit 2bc80a9.
 """

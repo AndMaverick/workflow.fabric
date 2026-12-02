@@ -2,6 +2,21 @@
 
 New software; there are no releases and no deployments. Version 0.1.0 is the in-development version in `pyproject.toml`. Entries follow the real commit history of this repository (`git log`); dates are commit dates.
 
+## Round IV, independent review (2026-12-02)
+
+Full evidence in `docs/REVIEW.md`. Each fix has a regression test in `tests/integration/test_round4_regressions.py`.
+
+Fixed
+- **Store (critical, data loss): nested transactions are now savepoints.** A handled failure in an inner `tx()` no longer turns the outer commit into a silent rollback (it had made `publish_event` report executions that were never stored and kept failed schedule fires from advancing). A failed COMMIT no longer leaves the connection in an open transaction, a failed ROLLBACK no longer masks the real error or leaves state behind, and `savepoint()` outside a transaction is a real transaction. The old test that asserted the silent rollback "by design" now asserts the corrected behaviour.
+- **Dispatch (high):** candidates are read in pages until an eligible task is found, so eligible work is no longer hidden behind 200 ineligible tasks (capability mismatch, paused queue, concurrency limit, cost above free slots); paused queues and oversized tasks are filtered in SQL.
+- **Approvals (high):** signal names starting with `approval.` are reserved for the approvals API (HTTP signal route, webhook signal actions).
+- **Tick (high):** a due item that fails no longer stops the others (`Engine.isolate`, counter `fabric_tick_item_failures_total`); stored event data that is not JSON quarantines the execution as stuck instead of raising on every tick.
+- **Children (high):** an existing execution with the id a child needs now fails that child with `conflict` instead of raising an `IntegrityError` that wedged the parent and the tick.
+- **Retry (medium):** `RetryPolicy.delay` no longer overflows at hundreds of attempts with a large backoff.
+
+Added
+- `tests/integration/test_round4_sequences.py` (9 characterisation tests of unusual event sequences), `tests/property/test_engine_state_machine.py` (stateful interleavings with integrity and exact-replay invariants), `docs/REVIEW.md`; limitations updated.
+
 ## Round III, completion (2026-12-01 to 2026-12-02)
 
 Fixed

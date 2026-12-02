@@ -130,7 +130,8 @@ class EngineMachine(RuleBasedStateMachine):
             return
         before = self._events(t["execution_id"])
         try:
-            self.e.tasks.complete("acme", "w", t["task_id"], t["attempt"] + bump, 1)
+            # far above max_attempts: this one worker may legitimately own a later attempt of the same task
+            self.e.tasks.complete("acme", "w", t["task_id"], t["attempt"] + 1000 * bump, 1)
             raise AssertionError("a wrong attempt was accepted")
         except FabricError:
             pass

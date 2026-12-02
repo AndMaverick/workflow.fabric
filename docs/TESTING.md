@@ -15,7 +15,9 @@ The strategy is layered, deterministic wherever possible, and ends every process
 | `tests/fuzz` | 40 | Hypothesis fuzzing of definitions, expressions, histories and HTTP bodies |
 | `tests/fault` | 15 | real server and worker processes killed with SIGKILL and SIGTERM; lifecycle tests |
 
-Total collected at the measured commit: 566 test items (`tools/measure.py`). Test source is 6,049 lines against 7,930 lines of application source (blank lines and comments included; `docs/MEASUREMENTS.md` has the breakdown).
+Round IV added `tests/integration/test_round4_regressions.py` (30), `tests/integration/test_round4_sequences.py` (9) and `tests/property/test_engine_state_machine.py` (1 stateful test, 60 steps per example); the totals in the table above are Round III (566); at Round IV the collected total is 606 and the full thorough-profile run is described in `REVIEW.md`.
+
+Total collected at the Round III measured commit: 566 test items (`tools/measure.py`). Test source is 6,049 lines against 7,930 lines of application source (blank lines and comments included; `docs/MEASUREMENTS.md` has the breakdown).
 
 ### Process tests
 
