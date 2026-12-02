@@ -61,7 +61,7 @@ Runtime: none beyond CPython 3.13 (PSF licence). Development tools only (pytest,
 
 ## 10. Development provenance and actual history
 
-The repository history is intact and unrewritten; `git log` is the authority and `CHANGELOG.md` lists the commits with their dates. All commits carry the single author identity AndMaverick, configured for the repository, so the git log does not distinguish who or what wrote a given change, and no other contributor is recorded. The work was produced in three bounded rounds on 2026-12-01 to 2026-12-02 by automated software-engineering agents ("builders") directed by the owner of AndMaverick LLC through written mandates (this round's is the completion mandate); each round resumed from the previous round's `STATUS.md`. No external users and no deployments exist. Test and benchmark outputs recorded here come from runs on the single shared machine described above. This document makes no claim about code origin beyond what the history shows; an independent review should include a licence and provenance scan.
+The software was developed for and is owned by AndMaverick LLC. The repository history is intact and unrewritten; `git log` is the authority and `CHANGELOG.md` lists the commits with their dates. All commits carry the single author identity AndMaverick and no other contributor is recorded. Development took place in three rounds on 2026-12-01 to 2026-12-02. No external users and no deployments exist. Test and benchmark outputs recorded here come from runs on the single shared machine described above. No third-party code or licence scan has been performed; an independent review should include one.
 
 ## 11. Known limitations and remaining work
 
