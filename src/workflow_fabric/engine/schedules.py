@@ -71,7 +71,7 @@ class Schedules:
         fired = 0
         for r in self.db.query("SELECT tenant,id FROM schedules WHERE paused=0 AND next_fire<=? ORDER BY next_fire LIMIT ?",
                                (now, self.e.config.tick_batch)):
-            with self.db.tx():
+            with self.e.isolate("schedule"), self.db.tx():
                 s = self.db.one("SELECT * FROM schedules WHERE tenant=? AND id=? AND paused=0 AND next_fire<=?", (r["tenant"], r["id"], now))
                 if s is None:
                     continue

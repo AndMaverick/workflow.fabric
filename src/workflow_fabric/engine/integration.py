@@ -11,7 +11,7 @@ from ..core import signing
 from ..core.expr import compile_expr, compile_template
 from ..errors import Conflict, ExpressionError, FabricError, NotFound, Unauthorized, ValidationFailed
 from ..util import check_json, dumps, loads
-from .service import ID_RE, Engine
+from .service import ID_RE, RESERVED_SIGNAL_PREFIX, Engine
 
 MAX_WEBHOOK_BYTES = 262_144
 
@@ -73,6 +73,8 @@ class Integration:
             else:
                 if not isinstance(action.get("signal"), str):
                     raise ValidationFailed("signal action needs a signal name")
+                if action["signal"].startswith(RESERVED_SIGNAL_PREFIX):
+                    raise ValidationFailed(f"signal names starting with {RESERVED_SIGNAL_PREFIX!r} are reserved for the approvals API")
                 compile_template(action.get("execution_id"), names)
                 compile_template(action.get("payload"), names)
         except ExpressionError as e:

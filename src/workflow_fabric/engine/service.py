@@ -10,10 +10,12 @@ decision or none of it.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time as _time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from ..clock import Clock, SystemClock
 from ..core import events as ev
@@ -28,8 +30,11 @@ from ..util import check_json, dumps, loads, new_id
 from .registry import Registry, Resolved
 from .tasks import TaskQueue
 
+log = logging.getLogger("fabric.engine")
+
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#~@-]{0,199}$")
 TENANT_RE = re.compile(r"^[a-z][a-z0-9_-]{0,47}$")
+RESERVED_SIGNAL_PREFIX = "approval."  # signals that decide approval steps: only `decide_approval` may send them
 DEFAULT_QUOTAS = {"max_running_executions": 10_000, "max_concurrent_activities": 10_000, "max_history_events": 50_000}
 
 
@@ -67,11 +72,29 @@ class Engine:
         m.describe("fabric_decisions_total", "Workflow decisions taken")
         m.describe("fabric_decision_seconds", "Replay+persist time per decision")
         m.describe("fabric_decision_failures_total", "Decisions that failed (stuck executions)")
+        m.describe("fabric_tick_item_failures_total", "Timers, leases, deadlines or schedules a tick could not process (left due, retried next tick)")
+        self._warned: dict[str, float] = {}
 
     def fault(self, point: str) -> None:
         """Test hook: lets a test raise at a named point to simulate a crash."""
         if self.faults is not None:
             self.faults(point)
+
+    @contextmanager
+    def isolate(self, what: str) -> Iterator[None]:
+        """Contain an unexpected failure in one due item of a tick so it cannot stop the items behind it.
+
+        Wrap this around the item's own transaction: the transaction rolls back first, the item stays due and is
+        tried again next tick, and the failure is counted and logged (at most once a minute per kind).
+        """
+        try:
+            yield
+        except Exception as exc:  # noqa: BLE001 - one bad item must not stop time from advancing for everyone else
+            self.metrics.inc("fabric_tick_item_failures_total", what=what)
+            now = _time.monotonic()
+            if now - self._warned.get(what, -1e9) >= 60.0:
+                self._warned[what] = now
+                log.warning("tick: %s failed and will be retried: %s: %s", what, type(exc).__name__, exc, exc_info=True)
 
     # ---- tenants ---------------------------------------------------------------
     def create_tenant(self, tenant_id: str, name: str | None = None, weight: float = 1.0,
@@ -298,8 +321,11 @@ class Engine:
         return {"events": [{"seq": r["seq"], "type": r["type"], "ts": r["ts"], "data": loads(r["data"])} for r in rows]}
 
     def _load_events(self, tenant: str, eid: str) -> list[ev.Event]:
-        return [ev.Event(r["seq"], r["type"], r["ts"], json.loads(r["data"])) for r in self.db.query(
-            "SELECT seq,type,ts,data FROM events WHERE tenant=? AND exec_id=? ORDER BY seq", (tenant, eid))]
+        rows = self.db.query("SELECT seq,type,ts,data FROM events WHERE tenant=? AND exec_id=? ORDER BY seq", (tenant, eid))
+        try:
+            return [ev.Event(r["seq"], r["type"], r["ts"], json.loads(r["data"])) for r in rows]
+        except ValueError as exc:  # stored text that is not JSON: the database was damaged or edited
+            raise HistoryCorrupt(f"stored event data is not valid JSON: {exc}") from None
 
     def _append(self, tenant: str, eid: str, type_: str, data: dict[str, Any]) -> ev.Event:
         now = self.clock.now()
@@ -331,12 +357,12 @@ class Engine:
                     self._force_close(tenant, eid, ev.EXECUTION_TERMINATED,
                                       {"reason": "history_limit_exceeded", "events": ex["event_count"]})
                     return
-                events = self._load_events(tenant, eid)
                 t0 = _time.perf_counter()
                 try:
+                    events = self._load_events(tenant, eid)
                     res = self.registry.resolve(tenant, ex["workflow"], ex["version"])
                     decision = replay(res.fn, eid, events)
-                except (NondeterminismError, WorkflowCodeError, WorkflowNotRegistered) as exc:
+                except (NondeterminismError, WorkflowCodeError, WorkflowNotRegistered, HistoryCorrupt) as exc:
                     self._mark_stuck(tenant, eid, exc)
                     return
                 followups: list[tuple[str, dict[str, Any]]] = []
@@ -418,6 +444,8 @@ class Engine:
             data["resolved_version"] = res.version
             self._append(tenant, eid, ev.CHILD_STARTED, data)
             recorded = True
+            if self._exec_row(tenant, child_id) is not None:  # someone started an execution with the id this child needs
+                raise Conflict(f"execution {child_id!r} already exists")
             with self.db.savepoint():
                 self._start_internal(tenant, res, child_id, data["input"], parent=(eid, c.key),
                                      task_queue=data["options"]["task_queue"], priority=data["options"]["priority"],
@@ -474,6 +502,13 @@ class Engine:
 
     # ---- external controls -------------------------------------------------------------
     def signal(self, tenant: str, eid: str, name: str, payload: Any = None, dedupe_id: str | None = None) -> dict[str, Any]:
+        if isinstance(name, str) and name.startswith(RESERVED_SIGNAL_PREFIX):
+            # Approval steps wait on `approval.<step>`. Letting any caller with the execute permission send it would
+            # decide an approval without the approve permission, the approver role check or the audit record.
+            raise ValidationFailed(f"signal names starting with {RESERVED_SIGNAL_PREFIX!r} are reserved for the approvals API")
+        return self._signal(tenant, eid, name, payload, dedupe_id)
+
+    def _signal(self, tenant: str, eid: str, name: str, payload: Any = None, dedupe_id: str | None = None) -> dict[str, Any]:
         if not isinstance(name, str) or not re.match(r"^[A-Za-z][A-Za-z0-9_.:-]{0,127}$", name):
             raise ValidationFailed("invalid signal name")
         check_json(payload, what="signal payload", max_bytes=self.config.max_payload_bytes)
@@ -595,7 +630,7 @@ class Engine:
             payload = {"decision": decision, "by": by}
             if comment:
                 payload["comment"] = comment
-            return self.signal(tenant, eid, f"approval.{step}", payload)
+            return self._signal(tenant, eid, f"{RESERVED_SIGNAL_PREFIX}{step}", payload)
 
     # ---- time -------------------------------------------------------------------------------
     def tick(self) -> dict[str, int]:
@@ -604,14 +639,14 @@ class Engine:
         n = self.config.tick_batch
         stats = {"timers": 0, "deadlines": 0, "leases": 0, "timeouts": 0, "schedules": 0, "stuck_retried": 0}
         for r in self.db.query("SELECT tenant,exec_id,key FROM timers WHERE fire_at<=? ORDER BY fire_at LIMIT ?", (now, n)):
-            with self.db.tx():
+            with self.isolate("timer"), self.db.tx():
                 cur = self.db.execute("DELETE FROM timers WHERE tenant=? AND exec_id=? AND key=?", (r["tenant"], r["exec_id"], r["key"]))
                 if cur.rowcount:
                     self._append(r["tenant"], r["exec_id"], ev.TIMER_FIRED, {"key": r["key"]})
                     self._decide(r["tenant"], r["exec_id"])
                     stats["timers"] += 1
         for r in self.db.query("SELECT tenant,id FROM executions WHERE status='running' AND deadline IS NOT NULL AND deadline<=? LIMIT ?", (now, n)):
-            with self.db.tx():
+            with self.isolate("deadline"), self.db.tx():
                 self._force_close(r["tenant"], r["id"], ev.EXECUTION_TIMED_OUT, {"reason": "execution timeout"})
                 stats["deadlines"] += 1
         t = self.tasks.expire(now, n)

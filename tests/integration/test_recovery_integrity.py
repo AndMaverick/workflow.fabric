@@ -201,15 +201,17 @@ def test_a_failed_nested_transaction_does_not_doom_the_next_unrelated_commit():
     with db.tx():
         db.execute("INSERT INTO t VALUES (1)")
     assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 1
-    # a handled inner failure with a successful outer still rolls the whole nest back, by design
+    # Round IV (R4-01): a handled inner failure no longer turns the outer commit into a silent rollback.
+    # Only the failed inner scope is discarded; the outer transaction keeps and commits its own writes.
     with db.tx():
         db.execute("INSERT INTO t VALUES (2)")
         try:
             with db.tx():
+                db.execute("INSERT INTO t VALUES (99)")
                 raise ValueError("inner")
         except ValueError:
             pass
-    assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 1
+    assert sorted(r["x"] for r in db.query("SELECT x FROM t")) == [1, 2]
     with db.tx():
         db.execute("INSERT INTO t VALUES (3)")
-    assert db.one("SELECT COUNT(*) AS n FROM t")["n"] == 2
+    assert sorted(r["x"] for r in db.query("SELECT x FROM t")) == [1, 2, 3]

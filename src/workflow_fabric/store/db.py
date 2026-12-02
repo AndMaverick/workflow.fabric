@@ -45,7 +45,6 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         self._depth = 0
-        self._poisoned = False
         self._sp = 0
         c = self.conn
         if path != ":memory:":
@@ -88,45 +87,69 @@ class Database:
     # -- access
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
-        """Read-write transaction; re-entrant (inner calls join the outer one)."""
+        """Read-write transaction; re-entrant.
+
+        The outermost call is `BEGIN IMMEDIATE ... COMMIT`. A nested call is a SAVEPOINT inside it: if the nested
+        block raises, only its own writes are undone and the exception propagates; code that handles the exception
+        carries on, and the outer transaction still commits what it did itself. (Earlier builds marked the whole
+        transaction "poisoned" instead, so a handled inner failure turned the outer COMMIT into a silent ROLLBACK.)
+        """
         with self.lock:
-            if self._depth == 0:
-                self.conn.execute("BEGIN IMMEDIATE")
-            self._depth += 1
+            if self._depth:
+                yield from self._nested()
+                return
+            if self.conn.in_transaction:  # abandoned by earlier code (for example after a failed COMMIT): never reuse it
+                self._rollback()
+            self.conn.execute("BEGIN IMMEDIATE")
+            self._depth = 1
             try:
                 yield self.conn
             except BaseException:
-                self._depth -= 1
-                if self._depth == 0:
-                    self.conn.execute("ROLLBACK")
-                    self._poisoned = False  # the poison belonged to this transaction; it must not doom the next one
-                else:
-                    self._poisoned = True
+                self._depth = 0
+                self._rollback()
                 raise
-            else:
-                self._depth -= 1
-                if self._depth == 0:
-                    if self._poisoned:
-                        self._poisoned = False
-                        self.conn.execute("ROLLBACK")
-                    else:
-                        self.conn.execute("COMMIT")
+            self._depth = 0
+            try:
+                self.conn.execute("COMMIT")
+            except BaseException:
+                self._rollback()  # a failed COMMIT can leave the transaction open; it must not outlive this call
+                raise
+
+    def _nested(self) -> Iterator[sqlite3.Connection]:
+        self._sp += 1
+        name = f"tx{self._sp}"
+        self.conn.execute(f"SAVEPOINT {name}")
+        self._depth += 1
+        try:
+            yield self.conn
+        except BaseException:
+            self._depth -= 1
+            self._rollback_to(name)
+            raise
+        self._depth -= 1
+        self.conn.execute(f"RELEASE {name}")
+
+    def _rollback(self) -> None:
+        """Abandon the open transaction. Never raises: the caller is already unwinding from a more useful error."""
+        try:
+            if self.conn.in_transaction:
+                self.conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+
+    def _rollback_to(self, name: str) -> None:
+        try:
+            self.conn.execute(f"ROLLBACK TO {name}")
+            self.conn.execute(f"RELEASE {name}")
+        except sqlite3.Error:
+            # the savepoint cannot be unwound, so the transaction around it is in an unknown state: abandon all of it
+            self._rollback()
 
     @contextmanager
     def savepoint(self) -> Iterator[None]:
-        """Nested rollback scope inside a transaction."""
-        with self.lock:
-            self._sp += 1
-            name = f"sp{self._sp}"
-            self.conn.execute(f"SAVEPOINT {name}")
-            try:
-                yield
-            except BaseException:
-                self.conn.execute(f"ROLLBACK TO {name}")
-                self.conn.execute(f"RELEASE {name}")
-                raise
-            else:
-                self.conn.execute(f"RELEASE {name}")
+        """Rollback scope: a nested `tx()` inside a transaction, a complete transaction outside one."""
+        with self.tx():
+            yield
 
     @contextmanager
     def read(self) -> Iterator[sqlite3.Connection]:

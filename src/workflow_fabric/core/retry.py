@@ -60,7 +60,11 @@ class RetryPolicy:
 
         Jitter is a pure function of (seed, attempt) so schedules are reproducible.
         """
-        base = min(self.max_interval, self.initial_interval * (self.backoff ** (attempt - 1)))
+        try:
+            grown = self.initial_interval * (self.backoff ** (attempt - 1)) if self.initial_interval > 0 else 0.0
+        except OverflowError:  # backoff ** n leaves the float range long before max_attempts (1000) is reached
+            grown = float("inf")
+        base = min(self.max_interval, grown)
         if self.jitter <= 0 or base <= 0:
             return base
         h = hashlib.sha256(f"{seed}:{attempt}".encode()).digest()

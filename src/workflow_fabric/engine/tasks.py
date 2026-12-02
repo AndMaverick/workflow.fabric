@@ -152,21 +152,32 @@ class TaskQueue:
                 continue
             paused = {r["queue"] for r in self.db.query("SELECT queue FROM queue_controls WHERE tenant=? AND paused=1", (t,))}
             limits = {r["key"]: r["max_concurrent"] for r in self.db.query("SELECT key,max_concurrent FROM concurrency_limits WHERE tenant=?", (t,))}
-            cand = self.db.query(
-                f"SELECT t.* FROM tasks t JOIN executions e ON e.tenant=t.tenant AND e.id=t.exec_id "
-                f"WHERE t.tenant=? AND t.state='queued' AND t.available_at<=? AND t.queue IN ({ph}) AND e.paused=0 "
-                f"ORDER BY t.priority DESC, t.id LIMIT {SCAN_LIMIT}", (t, now, *queues))
             in_flight: dict[str, int] = {}
-            for row in cand:
-                if row["queue"] in paused or row["cost"] > free or not set(loads(row["capabilities"])) <= caps:
-                    continue
-                ck = row["concurrency_key"]
-                if ck is not None and ck in limits:
-                    if ck not in in_flight:
-                        in_flight[ck] = self.db.one("SELECT COUNT(*) AS n FROM tasks WHERE tenant=? AND state='leased' AND concurrency_key=?", (t, ck))["n"]
-                    if in_flight[ck] >= limits[ck]:
+            after: tuple[int, int] | None = None  # (priority, id) of the last candidate seen: keyset paging past the window
+            while True:
+                page_sql = ("" if after is None else " AND (t.priority < ? OR (t.priority = ? AND t.id > ?))")
+                page_params = () if after is None else (after[0], after[0], after[1])
+                # Paused queues and tasks too large for the free slots can never be picked, so they are filtered here
+                # rather than occupying the window; capabilities and concurrency limits are checked below.
+                excl = f" AND t.queue NOT IN ({','.join('?' * len(paused))})" if paused else ""
+                cand = self.db.query(
+                    f"SELECT t.* FROM tasks t JOIN executions e ON e.tenant=t.tenant AND e.id=t.exec_id "
+                    f"WHERE t.tenant=? AND t.state='queued' AND t.available_at<=? AND t.queue IN ({ph}) AND e.paused=0 "
+                    f"AND t.cost<=?{excl}{page_sql} ORDER BY t.priority DESC, t.id LIMIT {SCAN_LIMIT}",
+                    (t, now, *queues, free, *sorted(paused), *page_params))
+                for row in cand:
+                    if not set(loads(row["capabilities"])) <= caps:
                         continue
-                return row, max(passes.get(t, 0.0), vtime), trow["weight"]
+                    ck = row["concurrency_key"]
+                    if ck is not None and ck in limits:
+                        if ck not in in_flight:
+                            in_flight[ck] = self.db.one("SELECT COUNT(*) AS n FROM tasks WHERE tenant=? AND state='leased' AND concurrency_key=?", (t, ck))["n"]
+                        if in_flight[ck] >= limits[ck]:
+                            continue
+                    return row, max(passes.get(t, 0.0), vtime), trow["weight"]
+                if len(cand) < SCAN_LIMIT:
+                    break  # the whole queue was examined: nothing here is eligible
+                after = (cand[-1]["priority"], cand[-1]["id"])
         return None
 
     def _lease(self, row: Any, wk: str, now: float, eff: float, weight: float) -> None:
@@ -303,7 +314,7 @@ class TaskQueue:
     def expire(self, now: float, limit: int) -> dict[str, int]:
         out = {"leases": 0, "timeouts": 0}
         for r in self.db.query("SELECT id FROM tasks WHERE state='leased' AND lease_expires<=? ORDER BY lease_expires LIMIT ?", (now, limit)):
-            with self.db.tx():
+            with self.e.isolate("lease_expiry"), self.db.tx():
                 row = self.db.one("SELECT * FROM tasks WHERE id=? AND state='leased' AND lease_expires<=?", (r["id"], now))
                 if row:
                     self.e.metrics.inc("fabric_lease_expirations_total")
@@ -311,13 +322,13 @@ class TaskQueue:
                                         kind="heartbeat", immediate=True)
                     out["leases"] += 1
         for r in self.db.query("SELECT id FROM tasks WHERE state='leased' AND start_to_close IS NOT NULL AND started_at+start_to_close<=? LIMIT ?", (now, limit)):
-            with self.db.tx():
+            with self.e.isolate("start_to_close"), self.db.tx():
                 row = self.db.one("SELECT * FROM tasks WHERE id=? AND state='leased' AND start_to_close IS NOT NULL AND started_at+start_to_close<=?", (r["id"], now))
                 if row:
                     self.attempt_failed(row, {"type": "TimeoutError", "message": "start_to_close exceeded"}, kind="start_to_close")
                     out["timeouts"] += 1
         for r in self.db.query("SELECT id FROM tasks WHERE state IN ('queued','leased') AND schedule_deadline IS NOT NULL AND schedule_deadline<=? LIMIT ?", (now, limit)):
-            with self.db.tx():
+            with self.e.isolate("schedule_to_close"), self.db.tx():
                 row = self.db.one("SELECT * FROM tasks WHERE id=? AND state IN ('queued','leased') AND schedule_deadline<=?", (r["id"], now))
                 if row:
                     self.db.execute("UPDATE tasks SET state='failed', lease_expires=NULL WHERE id=?", (row["id"],))
