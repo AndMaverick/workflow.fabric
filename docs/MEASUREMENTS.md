@@ -2,8 +2,8 @@
 
 Produced by `tools/measure.py`. Counts are exact; nothing is estimated. Regenerate after any change.
 
-- Commit measured: `0e9c1b1` plus uncommitted changes
-- Generated: 2026-12-02 04:40 UTC
+- Commit measured: `863c84c`
+- Generated: 2026-12-02 04:41 UTC
 - Python: 3.13.18
 
 ## Size
