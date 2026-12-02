@@ -114,3 +114,18 @@ Ready time is the time for the new process to recover the WAL, run `recover()` a
 ## Not measured
 
 Memory use, CPU use per request, disk growth over time, TLS overhead, many tenants, large payloads, long activities with heartbeats, hours-long soak runs, behaviour at 50,000-event histories, `NORMAL` synchronous through HTTP, power-loss durability, hardware other than the one above.
+
+## Final acceptance rerun (2026-12-02)
+
+Command: `python -m bench.bench_engine --which throughput` (defaults, commit `46875d0`, same 2 vCPU shared machine). Result file: `bench/results/engine_throughput_final_acceptance.json` (the script writes `engine_throughput.json`; that file was kept as recorded above and the new output was saved under this name). Load average (1 minute): 4.11 at start, 3.86 at end (an identity.core benchmark had just finished on the same machine). Only this script was rerun; the cluster scripts and the replay, dispatch and fairness scripts were not rerun. The integrity check passed after each run.
+
+| | FULL, rerun | FULL, recorded above | NORMAL, rerun | NORMAL, recorded above |
+|---|---|---|---|---|
+| Executions started per second | 942 | 1,858 | 1,918 | 2,587 |
+| Activities leased and completed per second | 405 | 600 | 654 | 678 |
+| Whole workflows completed per second while draining | 135 | 200 | 218 | 226 |
+| start_execution latency p50 / p99 | 1.04 ms / 2.39 ms | 0.41 ms / 3.1 ms | 0.40 ms / 8.04 ms | 0.20 ms / 7.6 ms |
+| poll latency p50 | 1.33 ms | 0.84 ms | 0.88 ms | 0.68 ms |
+| complete latency p50 | 0.92 ms | 0.60 ms | 0.41 ms | 0.38 ms |
+
+Agreement: the same order of magnitude, with the rerun lower on every throughput row, most with `synchronous=FULL`. The load was higher than for the recorded run (4 against 2.6) and the conditions section above documents a six-fold swing in FULL start rate between runs from disk sync cost alone, so this single run does not establish a regression and none is claimed. It was not repeated.

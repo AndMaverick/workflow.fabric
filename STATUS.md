@@ -23,6 +23,7 @@ Round IV: 19 nested-transaction handled failure silently rolled back the outer c
 ## Round V verification
 
 - Full suite once: 606 passed, 0 failed, 0 skipped, 129 s, load average 2.58 at start and 3.00 at end (2 shared CPUs). Details in `docs/EVOLUTION.md` section 5.2.
+- Final acceptance benchmark (2026-12-02): `python -m bench.bench_engine --which throughput`, load 4.11 to 3.86, result `bench/results/engine_throughput_final_acceptance.json`, compared with the recorded figures in `docs/BENCHMARKS.md`. The test suite was not rerun in this pass.
 - Replay compatibility: `tools/verify_history_compat.py` builds a database with an earlier commit's code (`7a56c5c`, `898704e`, `2bc80a9`; completed, failed, mid-flight and just-started executions of a workflow using every step type) and opens it with the current code: integrity clean, every history replays exactly, in-flight work finishes, closed histories unchanged. Passed for all three. Scope and limits: `docs/EVOLUTION.md` section 5.3.
 - Defect and correction index, architectural evolution, evaluation material and open challenges: `docs/EVOLUTION.md`.
 
